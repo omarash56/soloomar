@@ -1,0 +1,6 @@
+{
+  "name": "النظام — THE SYSTEM",
+  "description": "نظام تطور شخصي مستوحى من Solo Leveling لإدارة المهام والتحديات اليومية مع اختبارات تحقق ذكية، مستويات XP، رتب وألقاب، ومؤقت تركيز.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
