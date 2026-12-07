@@ -5,19 +5,19 @@
   --font-display: "Outfit", "Cairo", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  /* Solo Leveling Dimensional Hologram & Abyssal Glass Tokens */
-  --color-sys-bg: #01040B;
-  --color-sys-surface: #030A17;
-  --color-sys-elevated: #061329;
-  --color-sys-border: #173F73;
-  --color-sys-border-glow: #3ACBFF;
-  --color-sys-primary: #00A8FF;
+  /* Linear-inspired Obsidian Neutral System + Restrained THE SYSTEM Accent */
+  --color-sys-bg: #090B10;
+  --color-sys-surface: #0E121B;
+  --color-sys-elevated: #141926;
+  --color-sys-border: rgba(255, 255, 255, 0.09);
+  --color-sys-border-glow: #38BDF8;
+  --color-sys-primary: #38BDF8;
   --color-sys-cyan: #5CE1FF;
-  --color-sys-ice: #DCF6FF;
+  --color-sys-ice: #E0F2FE;
   --color-sys-crimson: #F43F5E;
-  --color-sys-emerald: #4ADE80;
-  --color-sys-text: #EDF8FF;
-  --color-sys-muted: #8AB3D8;
+  --color-sys-emerald: #22C55E;
+  --color-sys-text: #F1F5F9;
+  --color-sys-muted: #94A3B8;
 }
 
 @layer base {
@@ -26,6 +26,7 @@
     color: var(--color-sys-text);
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    color-scheme: dark;
   }
 
   html[lang="en"] {
@@ -36,263 +37,263 @@
     min-height: 100vh;
     background-color: transparent;
     overflow-x: hidden;
+    letter-spacing: 0.005em;
   }
 
   * {
-    border-color: rgba(124, 212, 255, 0.22);
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid rgba(56, 189, 248, 0.75);
+    outline-offset: 2px;
   }
 }
 
-/* Realm-reactive atmospheric HUD glow tinting */
-html[data-realm="ember"] .sys-panel {
-  border-color: rgba(255, 174, 112, 0.3);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 224, 194, 0.16),
-    inset 0 0 32px rgba(255, 112, 32, 0.09),
-    0 18px 42px -18px rgba(10, 3, 2, 0.85),
-    0 0 28px -12px rgba(255, 118, 36, 0.3);
+/* Realm-reactive subtle accent edge tinting (never overpowering legibility) */
+html[data-realm="ember"] {
+  --color-sys-primary: #FB923C;
+  --color-sys-border-glow: #FB923C;
 }
 
-html[data-realm="ember"] .sys-hud-chrome {
-  background: linear-gradient(180deg, rgba(20, 10, 8, 0.7) 0%, rgba(12, 6, 5, 0.78) 100%);
-  box-shadow:
-    inset 0 0 28px rgba(255, 120, 36, 0.08),
-    0 0 30px -12px rgba(255, 112, 32, 0.24);
+html[data-realm="ember"] .sys-panel {
+  border-color: rgba(251, 146, 60, 0.16);
+}
+
+html[data-realm="void"] {
+  --color-sys-primary: #818CF8;
+  --color-sys-border-glow: #818CF8;
 }
 
 html[data-realm="void"] .sys-panel {
-  border-color: rgba(182, 162, 255, 0.32);
-  box-shadow:
-    inset 0 1px 0 rgba(232, 220, 255, 0.16),
-    inset 0 0 34px rgba(124, 77, 255, 0.1),
-    0 18px 42px -18px rgba(4, 2, 14, 0.88),
-    0 0 30px -12px rgba(124, 92, 255, 0.34);
+  border-color: rgba(129, 140, 248, 0.18);
 }
 
-html[data-realm="void"] .sys-hud-chrome {
-  background: linear-gradient(180deg, rgba(10, 6, 24, 0.72) 0%, rgba(6, 4, 16, 0.8) 100%);
-  box-shadow:
-    inset 0 0 28px rgba(130, 88, 255, 0.08),
-    0 0 30px -12px rgba(114, 82, 255, 0.28);
-}
-
-/* Holographic Smoked-Glass Panel (Secondary HUD projections over the live dungeon realm) */
+/* Linear-grade Smoked Glass Structural Surface (Single Elevation, Crisp 1px Hairline) */
 .sys-panel {
   position: relative;
-  background:
-    linear-gradient(155deg, rgba(8, 22, 46, 0.56) 0%, rgba(3, 10, 22, 0.7) 55%, rgba(2, 7, 17, 0.78) 100%);
-  backdrop-filter: blur(14px) saturate(125%);
-  -webkit-backdrop-filter: blur(14px) saturate(125%);
-  border: 1px solid rgba(154, 226, 255, 0.26);
+  background: rgba(14, 18, 27, 0.84);
+  backdrop-filter: blur(16px) saturate(120%);
+  -webkit-backdrop-filter: blur(16px) saturate(120%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
   box-shadow:
-    inset 0 1px 0 rgba(210, 245, 255, 0.16),
-    inset 0 0 32px rgba(0, 148, 255, 0.08),
-    0 18px 42px -18px rgba(0, 4, 14, 0.85),
-    0 0 28px -12px rgba(0, 166, 255, 0.28);
-}
-
-.sys-panel::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  border-radius: inherit;
-  background:
-    repeating-linear-gradient(
-      0deg,
-      rgba(170, 232, 255, 0.018) 0px,
-      rgba(170, 232, 255, 0.018) 1px,
-      transparent 1px,
-      transparent 4px
-    );
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 10px 30px -16px rgba(0, 0, 0, 0.75);
 }
 
 .sys-panel-hover {
   transition:
-    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+    border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .sys-panel-hover:hover {
-  border-color: rgba(145, 230, 255, 0.56);
-  box-shadow:
-    inset 0 1px 0 rgba(230, 250, 255, 0.24),
-    inset 0 0 36px rgba(0, 170, 255, 0.14),
-    0 20px 44px -16px rgba(0, 4, 14, 0.9),
-    0 0 34px -10px rgba(56, 212, 255, 0.45);
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(19, 24, 36, 0.9);
 }
 
-/* Floating Smoked Glass Sidebar & Top HUD Chrome */
+/* Sidebar & Top Header Chrome (Linear/Notion translucent matte rail) */
 .sys-hud-chrome {
-  background: linear-gradient(180deg, rgba(3, 10, 23, 0.72) 0%, rgba(2, 7, 16, 0.8) 100%);
-  backdrop-filter: blur(18px) saturate(130%);
-  -webkit-backdrop-filter: blur(18px) saturate(130%);
-  box-shadow:
-    inset 0 0 28px rgba(0, 136, 255, 0.06),
-    0 0 30px -12px rgba(0, 150, 255, 0.22);
+  background: rgba(10, 13, 20, 0.88);
+  backdrop-filter: blur(20px) saturate(125%);
+  -webkit-backdrop-filter: blur(20px) saturate(125%);
 }
 
-/* Primary Hologram Window Glass (Translucent so the otherworldly dungeon shines softly behind) */
+/* Primary Hologram Window Surface (Refined glass architecture) */
 .sys-holo-glass {
   background:
-    radial-gradient(ellipse 92% 45% at 50% 0%, rgba(0, 178, 255, 0.19), transparent 64%),
-    radial-gradient(ellipse 92% 45% at 50% 100%, rgba(0, 132, 255, 0.2), transparent 64%),
-    linear-gradient(160deg, rgba(5, 16, 34, 0.62) 0%, rgba(2, 9, 20, 0.72) 52%, rgba(2, 8, 18, 0.78) 100%);
-  backdrop-filter: blur(12px) saturate(125%);
-  -webkit-backdrop-filter: blur(12px) saturate(125%);
+    radial-gradient(ellipse 85% 40% at 50% 0%, rgba(56, 189, 248, 0.09), transparent 65%),
+    linear-gradient(180deg, rgba(14, 19, 30, 0.9) 0%, rgba(10, 14, 22, 0.94) 100%);
+  backdrop-filter: blur(18px) saturate(125%);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+  border: 1px solid rgba(255, 255, 255, 0.11);
   box-shadow:
-    0 26px 70px -18px rgba(0, 2, 10, 0.88),
-    0 0 58px -12px rgba(0, 162, 255, 0.44),
-    inset 0 0 46px rgba(0, 142, 255, 0.12);
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 24px 64px -20px rgba(0, 0, 0, 0.85),
+    0 0 42px -18px rgba(56, 189, 248, 0.25);
 }
 
-/* Crisp inner floating wireframe matching IMG_0523 & IMG_0527 */
+/* Clean inner architectural container */
 .sys-wireframe {
-  border: 1px solid rgba(214, 244, 255, 0.56);
-  background: linear-gradient(180deg, rgba(2, 8, 19, 0.52) 0%, rgba(2, 7, 16, 0.62) 100%);
-  box-shadow:
-    0 0 18px -6px rgba(105, 224, 255, 0.34),
-    inset 0 0 28px rgba(0, 138, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(9, 12, 19, 0.55);
 }
 
-/* Sub-section hairline boxes inside STATUS window (matching IMG_0527 inner rectangles) */
+/* Sub-section hairline boxes inside STATUS window */
 .sys-status-box {
-  border: 1px solid rgba(206, 240, 255, 0.42);
-  background: rgba(2, 9, 20, 0.36);
-  box-shadow:
-    inset 0 0 20px rgba(0, 140, 255, 0.06),
-    0 0 14px -6px rgba(96, 214, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 0.5rem;
 }
 
-/* Authentic Solo Leveling Tubular Crimson Vital Bar (HP / Daily Quota — directly from IMG_0527) */
+/* Standard Linear-grade Input Control */
+.sys-input {
+  background: rgba(9, 12, 19, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  color: #F8FAFC;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.sys-input::placeholder {
+  color: #64748B;
+}
+
+.sys-input:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.sys-input:focus {
+  outline: none;
+  border-color: rgba(56, 189, 248, 0.7);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12);
+}
+
+/* Crisp Linear/GitHub Keyboard Shortcut Keycap */
+.sys-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding: 0 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  color: #94A3B8;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 0.25rem;
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* Refined Progress Tubes (HP Quota & XP Energy) */
 .sys-tube-red {
-  border: 1px solid rgba(255, 92, 114, 0.75);
-  background: rgba(36, 4, 12, 0.55);
-  box-shadow:
-    0 0 12px rgba(244, 63, 94, 0.42),
-    inset 0 0 8px rgba(244, 63, 94, 0.3);
+  border: 1px solid rgba(244, 63, 94, 0.35);
+  background: rgba(244, 63, 94, 0.1);
 }
 
 .sys-tube-red-fill {
-  background: linear-gradient(90deg, #B91C1C 0%, #EF4444 55%, #FB7185 100%);
-  box-shadow: 0 0 14px rgba(244, 63, 94, 0.9);
+  background: linear-gradient(90deg, #E11D48 0%, #FB7185 100%);
 }
 
-/* Authentic Solo Leveling Tubular Electric-Blue Energy Bar (MP / XP) */
 .sys-tube-blue {
-  border: 1px solid rgba(92, 225, 255, 0.72);
-  background: rgba(3, 18, 40, 0.55);
-  box-shadow:
-    0 0 12px rgba(0, 168, 255, 0.38),
-    inset 0 0 8px rgba(0, 150, 255, 0.24);
+  border: 1px solid rgba(56, 189, 248, 0.32);
+  background: rgba(56, 189, 248, 0.1);
 }
 
 .sys-tube-blue-fill {
-  background: linear-gradient(90deg, #0066FF 0%, #00B4FF 60%, #AEF0FF 100%);
-  box-shadow: 0 0 14px rgba(56, 212, 255, 0.9);
+  background: linear-gradient(90deg, #0284C7 0%, #38BDF8 65%, #7DD3FC 100%);
 }
 
-/* Authentic Radiant Holographic Typography (White core + Cyan optical bloom like IMG_0523 & IMG_0527) */
+/* Restrained Optical Highlight Typography (High-Legibility, Never Muddy) */
 .sys-text-glow {
-  color: #F4FBFF;
-  text-shadow:
-    0 0 8px rgba(214, 246, 255, 0.7),
-    0 0 20px rgba(42, 198, 255, 0.65),
-    0 0 38px rgba(0, 130, 255, 0.42);
+  color: #F8FAFC;
+  text-shadow: 0 0 24px rgba(56, 189, 248, 0.25);
 }
 
 .sys-text-glow-soft {
-  text-shadow:
-    0 0 10px rgba(135, 224, 255, 0.45),
-    0 0 22px rgba(0, 132, 255, 0.28);
+  text-shadow: 0 0 14px rgba(56, 189, 248, 0.18);
 }
 
-/* Iconic Solo Leveling Bright Emerald Stat Bonus Glow (+20 / +30 in IMG_0527) */
 .sys-text-glow-green {
-  color: #67FF9A;
-  text-shadow:
-    0 0 8px rgba(103, 255, 154, 0.85),
-    0 0 22px rgba(34, 197, 94, 0.65);
+  color: #4ADE80;
+  text-shadow: 0 0 12px rgba(74, 222, 128, 0.3);
 }
 
 .sys-text-glow-red {
-  color: #FF5C72;
-  text-shadow:
-    0 0 10px rgba(244, 63, 94, 0.82),
-    0 0 20px rgba(225, 29, 72, 0.52);
+  color: #FB7185;
+  text-shadow: 0 0 12px rgba(244, 63, 94, 0.35);
 }
 
-/* Recessed Holographic Action Button */
+/* Crisp Primary Action Button (Linear high-contrast light-on-dark accent CTA) */
 .sys-btn-primary {
-  background: linear-gradient(180deg, rgba(212, 245, 255, 0.94) 0%, rgba(130, 224, 255, 0.92) 100%);
-  border: 1px solid rgba(235, 250, 255, 0.92);
-  color: #020A18;
+  background: #38BDF8;
+  border: 1px solid rgba(186, 230, 253, 0.5);
+  color: #06131F;
   box-shadow:
-    0 0 24px -4px rgba(56, 212, 255, 0.72),
-    0 0 10px -2px rgba(200, 245, 255, 0.6);
-  transition: filter 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 2px 10px -2px rgba(56, 189, 248, 0.45);
+  transition: background-color 140ms ease, transform 140ms ease, box-shadow 140ms ease;
 }
 
 .sys-btn-primary:hover {
-  filter: brightness(1.06);
+  background: #7DD3FC;
   box-shadow:
-    0 0 32px -2px rgba(86, 224, 255, 0.9),
-    0 0 14px rgba(220, 250, 255, 0.75);
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 4px 16px -2px rgba(56, 189, 248, 0.55);
 }
 
 .sys-btn-primary:active {
   transform: scale(0.985);
 }
 
-/* Subtle floating animation for primary awakening hologram */
+html[data-realm="ember"] .sys-btn-primary {
+  background: #FB923C;
+  border-color: rgba(254, 215, 170, 0.5);
+  color: #1A0B03;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 2px 10px -2px rgba(251, 146, 60, 0.45);
+}
+
+html[data-realm="ember"] .sys-btn-primary:hover {
+  background: #FDBA74;
+}
+
+html[data-realm="void"] .sys-btn-primary {
+  background: #818CF8;
+  border-color: rgba(199, 210, 254, 0.5);
+  color: #0A0B1E;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 2px 10px -2px rgba(129, 140, 248, 0.45);
+}
+
+html[data-realm="void"] .sys-btn-primary:hover {
+  background: #A5B4FC;
+}
+
+/* Subtle floating animation for awakening card */
 @keyframes holo-levitate {
   0%, 100% {
     transform: translateY(0px);
   }
   50% {
-    transform: translateY(-5px);
+    transform: translateY(-4px);
   }
 }
 
 .sys-holo-float {
-  animation: holo-levitate 6.5s ease-in-out infinite;
-}
-
-@keyframes holo-beam-pulse {
-  0%, 100% {
-    opacity: 0.92;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-.sys-beam-pulse {
-  animation: holo-beam-pulse 3.6s ease-in-out infinite;
+  animation: holo-levitate 7s ease-in-out infinite;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Translucent Abyssal Scrollbar */
+/* Refined Minimal Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(1, 5, 14, 0.85);
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(45, 134, 214, 0.45);
-  border-radius: 2px;
+  background: rgba(148, 163, 184, 0.24);
+  border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(88, 206, 255, 0.75);
+  background: rgba(148, 163, 184, 0.45);
 }
 
 @media (prefers-reduced-motion: reduce) {

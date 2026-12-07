@@ -17,25 +17,25 @@ export const REALM_BACKDROPS: Record<
   abyssal: {
     src: abyssalImg,
     scrim:
-      'radial-gradient(ellipse 78% 68% at 50% 45%, rgba(2, 12, 28, 0.28) 0%, rgba(1, 6, 16, 0.68) 72%, rgba(1, 3, 9, 0.88) 100%)',
-    ambientGlow: 'rgba(0, 178, 255, 0.2)',
-    centerCoreGlow: 'rgba(0, 166, 255, 0.26)',
+      'radial-gradient(ellipse 80% 70% at 50% 35%, rgba(9, 13, 22, 0.72) 0%, rgba(9, 11, 16, 0.88) 70%, rgba(7, 9, 14, 0.96) 100%)',
+    ambientGlow: 'rgba(56, 189, 248, 0.08)',
+    centerCoreGlow: 'rgba(56, 189, 248, 0.12)',
     particleMode: 'mana',
   },
   ember: {
     src: emberImg,
     scrim:
-      'radial-gradient(ellipse 76% 66% at 50% 46%, rgba(22, 8, 4, 0.26) 0%, rgba(12, 5, 4, 0.66) 74%, rgba(4, 2, 3, 0.88) 100%)',
-    ambientGlow: 'rgba(255, 118, 28, 0.24)',
-    centerCoreGlow: 'rgba(255, 138, 46, 0.3)',
+      'radial-gradient(ellipse 80% 70% at 50% 35%, rgba(18, 11, 9, 0.74) 0%, rgba(11, 9, 10, 0.89) 70%, rgba(8, 7, 9, 0.96) 100%)',
+    ambientGlow: 'rgba(251, 146, 60, 0.09)',
+    centerCoreGlow: 'rgba(251, 146, 60, 0.13)',
     particleMode: 'ember',
   },
   void: {
     src: voidImg,
     scrim:
-      'radial-gradient(ellipse 80% 70% at 50% 50%, rgba(10, 6, 26, 0.24) 0%, rgba(5, 3, 18, 0.64) 76%, rgba(1, 1, 8, 0.88) 100%)',
-    ambientGlow: 'rgba(130, 82, 255, 0.25)',
-    centerCoreGlow: 'rgba(148, 102, 255, 0.3)',
+      'radial-gradient(ellipse 80% 70% at 50% 35%, rgba(12, 11, 24, 0.74) 0%, rgba(9, 10, 18, 0.89) 70%, rgba(7, 8, 14, 0.96) 100%)',
+    ambientGlow: 'rgba(129, 140, 248, 0.09)',
+    centerCoreGlow: 'rgba(129, 140, 248, 0.14)',
     particleMode: 'void',
   },
 };
@@ -44,14 +44,13 @@ const REALM_ORDER: RealmTheme[] = ['abyssal', 'ember', 'void'];
 
 interface WorldBackdropProps {
   realm: RealmTheme;
-  /** Stronger center hologram spill light for Awakening / Modal focus */
   intenseCenterGlow?: boolean;
 }
 
 interface Particle {
   x: number;
   y: number;
-  z: number; // depth 0.25..1
+  z: number;
   vx: number;
   vy: number;
   radius: number;
@@ -73,10 +72,8 @@ export function WorldBackdrop({ realm, intenseCenterGlow = false }: WorldBackdro
 
     const handlePointerMove = (e: PointerEvent) => {
       if (prefersReducedMotion) return;
-      const nx = (e.clientX / window.innerWidth - 0.5) * 2; // -1..1
-      const ny = (e.clientY / window.innerHeight - 0.5) * 2;
-      pointerRef.current.targetX = nx;
-      pointerRef.current.targetY = ny;
+      pointerRef.current.targetX = (e.clientX / window.innerWidth - 0.5) * 2;
+      pointerRef.current.targetY = (e.clientY / window.innerHeight - 0.5) * 2;
     };
 
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
@@ -92,12 +89,12 @@ export function WorldBackdrop({ realm, intenseCenterGlow = false }: WorldBackdro
 
     let width = window.innerWidth;
     let height = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
     const resize = () => {
       width = window.innerWidth;
       height = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       canvas.style.width = `${width}px`;
@@ -107,7 +104,8 @@ export function WorldBackdrop({ realm, intenseCenterGlow = false }: WorldBackdro
     resize();
     window.addEventListener('resize', resize);
 
-    const count = width < 768 ? 36 : 62;
+    // Subtle, calm particle count for Linear-like elegance without visual clutter
+    const count = width < 768 ? 18 : 30;
     const particles: Particle[] = Array.from({ length: count }, () => {
       const z = 0.25 + Math.random() * 0.75;
       let hue: Particle['hue'] = Math.random() > 0.35 ? 'cyan' : 'ice';
@@ -122,42 +120,37 @@ export function WorldBackdrop({ realm, intenseCenterGlow = false }: WorldBackdro
         x: Math.random() * width,
         y: Math.random() * height,
         z,
-        vx: (Math.random() - 0.5) * (0.18 + z * 0.28),
-        vy:
-          config.particleMode === 'ember'
-            ? -(0.24 + z * 0.62)
-            : -(0.14 + z * 0.45),
-        radius: 0.9 + z * 2.2,
-        alpha: 0.22 + Math.random() * 0.58,
+        vx: (Math.random() - 0.5) * (0.12 + z * 0.18),
+        vy: config.particleMode === 'ember' ? -(0.16 + z * 0.36) : -(0.1 + z * 0.26),
+        radius: 0.7 + z * 1.4,
+        alpha: 0.14 + Math.random() * 0.28,
         phase: Math.random() * Math.PI * 2,
         hue,
       };
     });
 
     const colorMap: Record<Particle['hue'], [string, string]> = {
-      cyan: ['rgba(125, 232, 255, 0.95)', 'rgba(0, 140, 255, 0)'],
-      ice: ['rgba(232, 250, 255, 0.95)', 'rgba(72, 212, 255, 0)'],
-      ember: ['rgba(255, 152, 56, 0.98)', 'rgba(255, 62, 12, 0)'],
-      gold: ['rgba(255, 224, 132, 0.95)', 'rgba(255, 136, 28, 0)'],
-      violet: ['rgba(196, 146, 255, 0.98)', 'rgba(116, 56, 255, 0)'],
-      indigo: ['rgba(130, 168, 255, 0.95)', 'rgba(74, 88, 255, 0)'],
+      cyan: ['rgba(125, 211, 252, 0.75)', 'rgba(56, 189, 248, 0)'],
+      ice: ['rgba(224, 242, 254, 0.7)', 'rgba(56, 189, 248, 0)'],
+      ember: ['rgba(251, 146, 60, 0.75)', 'rgba(234, 88, 12, 0)'],
+      gold: ['rgba(253, 224, 71, 0.65)', 'rgba(245, 158, 11, 0)'],
+      violet: ['rgba(167, 139, 250, 0.75)', 'rgba(124, 58, 237, 0)'],
+      indigo: ['rgba(129, 140, 248, 0.7)', 'rgba(79, 70, 229, 0)'],
     };
 
     let rafId = 0;
     let time = 0;
 
     const renderFrame = () => {
-      time += 0.016;
-
-      // Smooth camera parallax interpolation
+      time += 0.014;
       const p = pointerRef.current;
-      p.curX += (p.targetX - p.curX) * 0.045;
-      p.curY += (p.targetY - p.curY) * 0.045;
+      p.curX += (p.targetX - p.curX) * 0.04;
+      p.curY += (p.targetY - p.curY) * 0.04;
 
       if (bgLayerRef.current && !prefersReducedMotion) {
-        const tx = -p.curX * 14;
-        const ty = -p.curY * 10;
-        bgLayerRef.current.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(1.06)`;
+        const tx = -p.curX * 8;
+        const ty = -p.curY * 6;
+        bgLayerRef.current.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(1.04)`;
       }
 
       ctx.clearRect(0, 0, width, height);
@@ -166,30 +159,30 @@ export function WorldBackdrop({ realm, intenseCenterGlow = false }: WorldBackdro
       for (let i = 0; i < particles.length; i++) {
         const pt = particles[i];
         if (!prefersReducedMotion) {
-          pt.x += pt.vx + Math.sin(time * 0.7 + pt.phase) * 0.18 * pt.z;
+          pt.x += pt.vx + Math.sin(time * 0.6 + pt.phase) * 0.12 * pt.z;
           pt.y += pt.vy;
-          if (pt.y < -20) {
-            pt.y = height + 20;
+          if (pt.y < -16) {
+            pt.y = height + 16;
             pt.x = Math.random() * width;
           }
-          if (pt.x < -20) pt.x = width + 20;
-          if (pt.x > width + 20) pt.x = -20;
+          if (pt.x < -16) pt.x = width + 16;
+          if (pt.x > width + 16) pt.x = -16;
         }
 
-        const parallaxX = pt.x - p.curX * 26 * pt.z;
-        const parallaxY = pt.y - p.curY * 18 * pt.z;
-        const flicker = 0.65 + 0.35 * Math.sin(time * 2.1 + pt.phase);
-        const r = pt.radius * (1.8 + pt.z * 1.4);
+        const parallaxX = pt.x - p.curX * 14 * pt.z;
+        const parallaxY = pt.y - p.curY * 10 * pt.z;
+        const flicker = 0.7 + 0.3 * Math.sin(time * 1.8 + pt.phase);
+        const r = pt.radius * (1.6 + pt.z);
 
         const [inner, outer] = colorMap[pt.hue];
-        const grad = ctx.createRadialGradient(parallaxX, parallaxY, 0, parallaxX, parallaxY, r * 2.6);
+        const grad = ctx.createRadialGradient(parallaxX, parallaxY, 0, parallaxX, parallaxY, r * 2.4);
         grad.addColorStop(0, inner);
-        grad.addColorStop(0.35, inner.replace(/0\.9[58]\)/, `${(pt.alpha * flicker * 0.58).toFixed(2)})`));
+        grad.addColorStop(0.4, inner.replace(/0\.\d+\)/, `${(pt.alpha * flicker * 0.45).toFixed(2)})`));
         grad.addColorStop(1, outer);
 
         ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.arc(parallaxX, parallaxY, r * 2.6, 0, Math.PI * 2);
+        ctx.arc(parallaxX, parallaxY, r * 2.4, 0, Math.PI * 2);
         ctx.fill();
       }
 
@@ -211,14 +204,14 @@ export function WorldBackdrop({ realm, intenseCenterGlow = false }: WorldBackdro
 
   return (
     <div
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#01040B]"
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#090B10]"
       aria-hidden="true"
     >
-      {/* Crossfading Photorealistic Otherworldly Dungeon Environments with spatial parallax */}
+      {/* Subtle atmospheric backdrop images with measured high-contrast scrim */}
       <div
         ref={bgLayerRef}
         className="absolute inset-0 will-change-transform"
-        style={{ transform: 'scale(1.06)' }}
+        style={{ transform: 'scale(1.04)' }}
       >
         {REALM_ORDER.map((id) => {
           const isActive = id === realm;
@@ -228,40 +221,32 @@ export function WorldBackdrop({ realm, intenseCenterGlow = false }: WorldBackdro
               src={REALM_BACKDROPS[id].src}
               alt=""
               referrerPolicy="no-referrer"
-              className={`absolute inset-0 w-full h-full object-cover object-center saturate-[1.12] contrast-[1.06] transition-opacity duration-700 ${
-                isActive ? 'opacity-85' : 'opacity-0'
+              className={`absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-700 ${
+                isActive ? 'opacity-35' : 'opacity-0'
               }`}
             />
           );
         })}
       </div>
 
-      {/* Measured Atmospheric Depth Scrim & Vignette for crisp holographic legibility */}
+      {/* Measured Atmospheric Scrim ensuring WCAG AA contrast across all panels */}
       <div
         className="absolute inset-0 transition-all duration-700"
         style={{ background: config.scrim }}
       />
 
-      {/* Volumetric Hologram Light Spill radiating into the dungeon air */}
+      {/* Subtle top radial ambient light (Linear-style spatial horizon glow) */}
       <div
         className="absolute inset-0 transition-all duration-700"
         style={{
           background: intenseCenterGlow
-            ? `radial-gradient(ellipse 62% 52% at 50% 48%, ${config.centerCoreGlow} 0%, ${config.ambientGlow} 42%, transparent 74%)`
-            : `radial-gradient(ellipse 72% 52% at 52% 24%, ${config.centerCoreGlow} 0%, ${config.ambientGlow} 48%, transparent 78%)`,
+            ? `radial-gradient(ellipse 58% 45% at 50% 42%, ${config.centerCoreGlow} 0%, ${config.ambientGlow} 42%, transparent 72%)`
+            : `radial-gradient(ellipse 68% 40% at 50% 0%, ${config.centerCoreGlow} 0%, ${config.ambientGlow} 48%, transparent 75%)`,
         }}
       />
 
-      {/* Living Depth-Sorted Mana, Ember & Void Particle Canvas */}
-      <canvas ref={canvasRef} className="absolute inset-0 w-full h-full opacity-95" />
-
-      {/* Subtle cinematic optical lens vignette */}
-      <div
-        className="absolute inset-0"
-        style={{
-          boxShadow: 'inset 0 0 140px 28px rgba(0, 3, 10, 0.72)',
-        }}
-      />
+      {/* Calm depth-sorted ambient particles */}
+      <canvas ref={canvasRef} className="absolute inset-0 w-full h-full opacity-70" />
     </div>
   );
 }

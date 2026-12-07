@@ -1,14 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  AlertTriangle,
   Award,
   BookMarked,
   CheckCircle2,
   Coins,
+  Cpu,
   Loader2,
   RefreshCw,
   Send,
   ShieldCheck,
+  Sparkles,
   X,
 } from 'lucide-react';
 import { useSystem } from '../context/SystemContext';
@@ -43,44 +44,28 @@ interface EvaluationPayload {
   earnedTitleEn: string;
 }
 
-async function parseJsonSafe(res: Response, lang: 'ar' | 'en'): Promise<Record<string, unknown>> {
-  const rawText = await res.text();
-  if (!rawText) return {};
-  try {
-    return JSON.parse(rawText) as Record<string, unknown>;
-  } catch {
-    throw new Error(
-      lang === 'ar'
-        ? 'تعذر الاتصال بخادم التقييم الذكي حاليًا (استجابة غير متوقعة). يمكنك إعادة المحاولة أو استخدام التحقق المحلي.'
-        : 'Unable to reach the AI evaluation server right now (unexpected response). You can retry or continue with local verification.'
-    );
-  }
-}
+// Session-level detection: if static deployment has no /api backend, open Local Verification in 0ms
+let trialApiAvailable: boolean | null = null;
 
 export function VerificationTrialModal({ quest, onClose }: VerificationTrialModalProps) {
   const { state, completeQuestWithTrial } = useSystem();
   const lang = state.player.language;
   const copy = getCopy(lang);
 
-  const [verificationMode, setVerificationMode] = useState<'ai' | 'local'>('ai');
-  const [aiUnavailableReason, setAiUnavailableReason] = useState<string | null>(null);
+  const [verificationMode, setVerificationMode] = useState<'ai' | 'local'>('local');
   const [loadingQuestion, setLoadingQuestion] = useState(false);
   const [questionData, setQuestionData] = useState<QuestionPayload | null>(null);
   const [answer, setAnswer] = useState('');
   const [actualMinutes, setActualMinutes] = useState<string>('20');
-  const [confirmedExecution, setConfirmedExecution] = useState(false);
+  const [confirmedExecution, setConfirmedExecution] = useState(true);
   const [evaluating, setEvaluating] = useState(false);
   const [evaluation, setEvaluation] = useState<EvaluationPayload | null>(null);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [saveToVault, setSaveToVault] = useState(true);
 
   const activateLocalVerification = useCallback(
-    (targetQuest: Quest, reason?: string) => {
+    (targetQuest: Quest) => {
       setVerificationMode('local');
-      if (reason) {
-        setAiUnavailableReason(reason);
-      }
-      setErrorMsg(null);
+      setLoadingQuestion(false);
       setEvaluation(null);
       setQuestionData(buildLocalVerificationPrompt(targetQuest, lang));
     },
@@ -88,16 +73,27 @@ export function VerificationTrialModal({ quest, onClose }: VerificationTrialModa
   );
 
   const fetchQuestion = useCallback(
-    async (targetQuest: Quest) => {
-      setVerificationMode('ai');
-      setAiUnavailableReason(null);
+    async (targetQuest: Quest, forceRetry = false) => {
+      // Instant local mode when offline or static build detected
+      if (
+        (!forceRetry && trialApiAvailable === false) ||
+        (typeof navigator !== 'undefined' && !navigator.onLine)
+      ) {
+        activateLocalVerification(targetQuest);
+        return;
+      }
+
       setLoadingQuestion(true);
-      setErrorMsg(null);
       setEvaluation(null);
+
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), 3500);
+
       try {
         const res = await fetch('/api/trial/question', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
           body: JSON.stringify({
             title: targetQuest.title,
             description: targetQuest.description,
@@ -106,82 +102,93 @@ export function VerificationTrialModal({ quest, onClose }: VerificationTrialModa
             lang,
           }),
         });
-        const data = await parseJsonSafe(res, lang);
-        if (!res.ok) {
-          throw new Error(
-            (typeof data.error === 'string' && data.error) ||
-              (lang === 'ar'
-                ? 'تعذر إنشاء سؤال التحقق الذكي حاليًا.'
-                : 'Failed to generate verification question.')
-          );
+        window.clearTimeout(timeoutId);
+
+        const contentType = res.headers.get('content-type') || '';
+        if (!res.ok || !contentType.includes('application/json')) {
+          trialApiAvailable = false;
+          activateLocalVerification(targetQuest);
+          return;
         }
+
+        const data = (await res.json()) as Record<string, unknown>;
+        if (!data.question) {
+          trialApiAvailable = false;
+          activateLocalVerification(targetQuest);
+          return;
+        }
+
+        trialApiAvailable = true;
+        setVerificationMode('ai');
         setQuestionData({
           question: String(data.question ?? ''),
           hint: String(data.hint ?? ''),
           evaluationFocus: String(data.evaluationFocus ?? ''),
         });
-      } catch (err) {
-        const msg =
-          err instanceof Error
-            ? err.message
-            : lang === 'ar'
-              ? 'تعذر الاتصال بالشبكة حاليًا.'
-              : 'Unexpected network error.';
-        setErrorMsg(msg);
+      } catch {
+        window.clearTimeout(timeoutId);
+        trialApiAvailable = false;
+        activateLocalVerification(targetQuest);
       } finally {
         setLoadingQuestion(false);
       }
     },
-    [lang]
+    [lang, activateLocalVerification]
   );
 
   useEffect(() => {
     if (!quest) return;
-    setVerificationMode('ai');
-    setAiUnavailableReason(null);
     setAnswer('');
     setActualMinutes(String(Math.max(1, quest.durationMinutes || 20)));
-    setConfirmedExecution(false);
+    setConfirmedExecution(true);
     setEvaluation(null);
     setQuestionData(null);
     setSaveToVault(quest.category === 'academic' || quest.category === 'skills');
-    fetchQuestion(quest);
+    void fetchQuestion(quest);
   }, [quest, fetchQuestion]);
 
+  useEffect(() => {
+    if (!quest) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [quest, onClose]);
+
   if (!quest) return null;
+
+  const runLocalEvaluation = () => {
+    const localResult = evaluateLocalVerificationAnswer({
+      answer,
+      confirmedExecution,
+      actualMinutes: Number(actualMinutes),
+      lang,
+    });
+    const fallback = buildFallbackQuestTitle(quest.title, quest.category, localResult.score);
+    const result: EvaluationPayload = {
+      ...localResult,
+      earnedTitleAr: localResult.passed ? fallback.nameAr : '',
+      earnedTitleEn: localResult.passed ? fallback.nameEn : '',
+    };
+    setEvaluation(result);
+    if (!result.passed) {
+      playSystemSound('fail', state.player.soundEnabled);
+    }
+  };
 
   const handleEvaluate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!questionData || evaluating) return;
 
     if (verificationMode === 'local') {
-      setErrorMsg(null);
-      const localResult = evaluateLocalVerificationAnswer({
-        answer,
-        confirmedExecution,
-        actualMinutes: Number(actualMinutes),
-        lang,
-      });
-      const fallback = buildFallbackQuestTitle(quest.title, quest.category, localResult.score);
-      const result: EvaluationPayload = {
-        ...localResult,
-        earnedTitleAr: localResult.passed ? fallback.nameAr : '',
-        earnedTitleEn: localResult.passed ? fallback.nameEn : '',
-      };
-      setEvaluation(result);
-      if (!result.passed) {
-        playSystemSound('fail', state.player.soundEnabled);
-      }
+      runLocalEvaluation();
       return;
     }
 
-    if (answer.trim().length < 4) {
-      setErrorMsg(copy.trial.minCharsHint);
-      return;
-    }
+    if (answer.trim().length < 4) return;
 
     setEvaluating(true);
-    setErrorMsg(null);
     try {
       const res = await fetch('/api/trial/evaluate', {
         method: 'POST',
@@ -197,13 +204,14 @@ export function VerificationTrialModal({ quest, onClose }: VerificationTrialModa
           lang,
         }),
       });
-      const data = await parseJsonSafe(res, lang);
-      if (!res.ok) {
-        throw new Error(
-          (typeof data.error === 'string' && data.error) ||
-            (lang === 'ar' ? 'تعذر تقييم الإجابة حاليًا.' : 'Failed to evaluate answer.')
-        );
+      const contentType = res.headers.get('content-type') || '';
+      if (!res.ok || !contentType.includes('application/json')) {
+        trialApiAvailable = false;
+        setVerificationMode('local');
+        runLocalEvaluation();
+        return;
       }
+      const data = (await res.json()) as Record<string, unknown>;
       const safeScore = Number(data.score) || 0;
       const fallback = buildFallbackQuestTitle(quest.title, quest.category, safeScore);
       const result: EvaluationPayload = {
@@ -212,21 +220,19 @@ export function VerificationTrialModal({ quest, onClose }: VerificationTrialModa
         bonusPercent: Number(data.bonusPercent) || 0,
         verdictTitle: String(data.verdictTitle ?? ''),
         feedback: String(data.feedback ?? ''),
-        earnedTitleAr: (typeof data.earnedTitleAr === 'string' && data.earnedTitleAr.trim()) || fallback.nameAr,
-        earnedTitleEn: (typeof data.earnedTitleEn === 'string' && data.earnedTitleEn.trim()) || fallback.nameEn,
+        earnedTitleAr:
+          (typeof data.earnedTitleAr === 'string' && data.earnedTitleAr.trim()) || fallback.nameAr,
+        earnedTitleEn:
+          (typeof data.earnedTitleEn === 'string' && data.earnedTitleEn.trim()) || fallback.nameEn,
       };
       setEvaluation(result);
       if (!result.passed) {
         playSystemSound('fail', state.player.soundEnabled);
       }
-    } catch (err) {
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : lang === 'ar'
-            ? 'تعذر الاتصال بالشبكة حاليًا.'
-            : 'Unexpected network error.'
-      );
+    } catch {
+      trialApiAvailable = false;
+      setVerificationMode('local');
+      runLocalEvaluation();
     } finally {
       setEvaluating(false);
     }
@@ -261,27 +267,39 @@ export function VerificationTrialModal({ quest, onClose }: VerificationTrialModa
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#01040A]/85 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
     >
       <div className="w-full max-w-2xl max-h-[92vh] overflow-y-auto">
         <SystemWindowFrame innerClassName="space-y-6">
           {/* Header */}
-          <div className="flex items-start justify-between gap-4 pb-4 border-b border-[#143668]">
-            <div className="space-y-3 min-w-0 flex-1">
-              <div className="flex justify-start">
+          <div className="flex items-start justify-between gap-4 pb-4 border-b border-white/10">
+            <div className="space-y-2.5 min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
                 <SystemHeaderBox title={copy.trial.header} compact />
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-[#94A3B8]">
+                  {verificationMode === 'local' ? (
+                    <>
+                      <Cpu className="w-3.5 h-3.5 text-[#38BDF8]" />
+                      <span>{lang === 'ar' ? 'تحقق محلي فوري' : 'Instant Local Engine'}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-3.5 h-3.5 text-[#38BDF8]" />
+                      <span>{lang === 'ar' ? 'تقييم ذكي متصل' : 'AI Connected'}</span>
+                    </>
+                  )}
+                </span>
               </div>
-              <h3 className="text-xl font-extrabold text-[#E8FAFF] sys-text-glow leading-snug">
-                {quest.title}
-              </h3>
-              <div className="flex items-center gap-2 text-xs text-[#7EA8D6] tabular-nums">
+
+              <h3 className="text-lg font-bold text-[#F8FAFC] leading-snug">{quest.title}</h3>
+              <div className="flex items-center gap-2 text-xs text-[#94A3B8] tabular-nums">
                 <span style={{ color: attrColor }} className="font-semibold">
                   {copy.attributes[quest.category]}
                 </span>
                 <span aria-hidden="true">·</span>
-                <span className="font-mono text-[#38D4FF]">+{quest.xpReward} XP</span>
+                <span className="font-mono text-[#38BDF8]">+{quest.xpReward} XP</span>
                 <span aria-hidden="true">·</span>
                 <span>{copy.difficulties[quest.difficulty]}</span>
               </div>
@@ -291,7 +309,7 @@ export function VerificationTrialModal({ quest, onClose }: VerificationTrialModa
               type="button"
               onClick={onClose}
               aria-label={copy.common.close}
-              className="p-2 rounded-md text-[#7EA8D6] hover:text-white hover:bg-[#072042] transition-colors shrink-0 cursor-pointer"
+              className="p-2 rounded-md text-[#94A3B8] hover:text-white hover:bg-white/6 transition-colors shrink-0 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -299,100 +317,39 @@ export function VerificationTrialModal({ quest, onClose }: VerificationTrialModa
 
           {/* Loading Question State */}
           {loadingQuestion && (
-            <div className="py-10 text-center space-y-4">
-              <Loader2 className="w-8 h-8 text-[#38D4FF] animate-spin mx-auto" />
-              <p className="text-sm text-[#9CCAF0]">{copy.trial.loadingQuestion}</p>
-            </div>
-          )}
-
-          {/* Error Alert */}
-          {errorMsg && !loadingQuestion && (
-            <div className="p-4 rounded-md bg-[#2A101B] border border-[#F43F5E]/50 space-y-3">
-              <div className="flex items-start gap-3 text-sm text-[#FECDD3]">
-                <AlertTriangle className="w-4 h-4 text-[#F43F5E] shrink-0 mt-0.5" />
-                <span className="leading-relaxed">{errorMsg}</span>
-              </div>
-              <div className="flex items-center justify-end gap-2.5 flex-wrap">
-                {!questionData && (
-                  <button
-                    type="button"
-                    onClick={() => fetchQuestion(quest)}
-                    className="px-3 py-1.5 rounded-md bg-[#F43F5E]/20 hover:bg-[#F43F5E]/30 text-xs font-semibold text-white whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    {copy.common.retry}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => activateLocalVerification(quest, errorMsg)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#051B3B] hover:bg-[#082957] border border-[#38D4FF]/60 text-xs font-bold text-[#E8FAFF] whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#38D4FF]" />
-                  <span>
-                    {lang === 'ar'
-                      ? 'المتابعة بالتحقق المحلي (بدون AI)'
-                      : 'Continue with Local Verification (No AI)'}
-                  </span>
-                </button>
-              </div>
+            <div className="py-10 text-center space-y-3">
+              <Loader2 className="w-7 h-7 text-[#38BDF8] animate-spin mx-auto" />
+              <p className="text-sm text-[#94A3B8]">{copy.trial.loadingQuestion}</p>
             </div>
           )}
 
           {/* Question + Answer Form */}
           {!loadingQuestion && questionData && (
             <div className="space-y-5">
-              {/* Transparent notice when using local verification mode */}
-              {verificationMode === 'local' && (
-                <div className="p-3.5 rounded-md bg-[#041530] border border-[#1E5499] flex items-center justify-between gap-3 flex-wrap text-xs text-[#9CCAF0]">
-                  <div className="flex items-start gap-2 min-w-0 flex-1">
-                    <ShieldCheck className="w-4 h-4 text-[#38D4FF] shrink-0 mt-0.5" />
-                    <span className="leading-relaxed">
-                      {lang === 'ar'
-                        ? 'وضع التحقق الموضوعي المحلي (التقييم الذكي بـ Gemini غير متاح حاليًا). يمنح نقاط XP الأساسية فقط بعد توثيق فعلي.'
-                        : 'Local objective verification mode (Gemini AI evaluation is currently unavailable). Awards base XP only after genuine documentation.'}
-                      {aiUnavailableReason ? ` — ${aiUnavailableReason}` : ''}
-                    </span>
-                  </div>
-                  {!evaluation?.passed && (
-                    <button
-                      type="button"
-                      onClick={() => fetchQuestion(quest)}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#5CE1FF] hover:text-white whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5" />
-                      <span>{lang === 'ar' ? 'إعادة تجربة AI' : 'Retry AI'}</span>
-                    </button>
-                  )}
-                </div>
-              )}
-
               {/* System Question Block */}
-              <div className="p-5 rounded-md bg-[#030D20] border border-[#1E5499] space-y-2.5">
+              <div className="p-4 rounded-lg bg-white/[0.03] border border-white/10 space-y-2">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-xs font-bold text-[#38D4FF]">
-                    {verificationMode === 'local'
-                      ? lang === 'ar'
-                        ? 'سؤال التحقق المحلي'
-                        : 'Local Verification Prompt'
-                      : copy.trial.questionLabel}
+                  <span className="text-xs font-semibold text-[#38BDF8] flex items-center gap-1.5">
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    <span>{copy.trial.questionLabel}</span>
                   </span>
                   {verificationMode === 'ai' && !evaluation?.passed && (
                     <button
                       type="button"
-                      onClick={() => fetchQuestion(quest)}
+                      onClick={() => void fetchQuestion(quest, true)}
                       disabled={evaluating}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#7EA8D6] hover:text-white transition-colors cursor-pointer disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#94A3B8] hover:text-white transition-colors cursor-pointer disabled:opacity-50"
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
                       <span>{copy.trial.regenerateQuestion}</span>
                     </button>
                   )}
                 </div>
-                <p className="text-base font-bold text-[#E8FAFF] leading-relaxed">
+                <p className="text-sm sm:text-base font-semibold text-[#F8FAFC] leading-relaxed">
                   {questionData.question}
                 </p>
                 {questionData.hint && (
-                  <p className="text-xs text-[#8CC2E8] leading-relaxed">{questionData.hint}</p>
+                  <p className="text-xs text-[#94A3B8] leading-relaxed">{questionData.hint}</p>
                 )}
               </div>
 
@@ -400,38 +357,39 @@ export function VerificationTrialModal({ quest, onClose }: VerificationTrialModa
               {!evaluation?.passed && (
                 <form onSubmit={handleEvaluate} className="space-y-4">
                   <div className="space-y-2">
-                    <label htmlFor="trial-answer" className="block text-sm font-semibold text-[#C6E8FF]">
+                    <label htmlFor="trial-answer" className="block text-xs font-semibold text-[#CBD5E1]">
                       {copy.trial.answerLabel}
                     </label>
                     <textarea
                       id="trial-answer"
                       rows={4}
+                      autoFocus
                       value={answer}
                       onChange={(e) => setAnswer(e.target.value)}
                       disabled={evaluating}
                       placeholder={copy.trial.answerPlaceholder}
-                      className="w-full px-4 py-3 rounded-md bg-[#030B1B] border border-[#1B4B8A] text-white placeholder-[#4E79A8] focus:outline-none focus:border-[#38D4FF] transition-colors resize-y leading-relaxed"
+                      className="sys-input w-full px-3.5 py-3 rounded-md text-sm resize-y leading-relaxed"
                     />
-                    <p className="text-xs text-[#7EA8D6]">
+                    <p className="text-xs text-[#64748B]">
                       {verificationMode === 'local'
                         ? lang === 'ar'
-                          ? 'اكتب وصفًا حقيقيًا من 4 كلمات واضحة على الأقل (20 حرفًا+) — يتم رفض النص العشوائي أو القصير.'
-                          : 'Write at least 4 distinct real words (20+ characters) describing what you did — random or short filler is rejected.'
+                          ? 'اكتب وصفًا واضحًا من 4 كلمات حقيقية على الأقل — كلما كانت تفاصيلك أدق زادت درجتك وبونص الـ XP.'
+                          : 'Write at least 4 distinct real words — richer specifics unlock higher scores and bonus XP.'
                         : copy.trial.minCharsHint}
                     </p>
                   </div>
 
-                  {/* Objective execution details required in local verification mode */}
+                  {/* Objective execution details in local mode */}
                   {verificationMode === 'local' && (
-                    <div className="p-4 rounded-md bg-[#030B1B] border border-[#1B4B8A] space-y-3">
+                    <div className="p-4 rounded-lg bg-white/[0.02] border border-white/8 space-y-3">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <label
                           htmlFor="local-actual-minutes"
-                          className="text-xs font-semibold text-[#C6E8FF]"
+                          className="text-xs font-medium text-[#CBD5E1]"
                         >
                           {lang === 'ar'
-                            ? 'المدة الفعلية التي استغرقتها في الإنجاز (بالدقائق):'
-                            : 'Actual time spent completing this mission (minutes):'}
+                            ? 'المدة الفعلية المستغرقة (بالدقائق):'
+                            : 'Actual time spent (minutes):'}
                         </label>
                         <input
                           id="local-actual-minutes"
@@ -440,7 +398,7 @@ export function VerificationTrialModal({ quest, onClose }: VerificationTrialModa
                           max={600}
                           value={actualMinutes}
                           onChange={(e) => setActualMinutes(e.target.value)}
-                          className="w-28 px-3 py-1.5 rounded-md bg-[#020816] border border-[#1E5499] text-sm font-mono text-white tabular-nums focus:outline-none focus:border-[#38D4FF]"
+                          className="sys-input w-24 px-3 py-1.5 rounded-md text-sm font-mono tabular-nums"
                         />
                       </div>
 
@@ -449,12 +407,12 @@ export function VerificationTrialModal({ quest, onClose }: VerificationTrialModa
                           type="checkbox"
                           checked={confirmedExecution}
                           onChange={(e) => setConfirmedExecution(e.target.checked)}
-                          className="mt-0.5 accent-[#38D4FF] cursor-pointer"
+                          className="mt-0.5 accent-[#38BDF8] cursor-pointer"
                         />
-                        <span className="text-xs text-[#C6E8FF] leading-relaxed">
+                        <span className="text-xs text-[#CBD5E1] leading-relaxed">
                           {lang === 'ar'
                             ? 'أؤكد بصدق أنني أنجزت هذه المهمة فعليًا وأن التفاصيل المكتوبة أعلاه حقيقية.'
-                            : 'I honestly confirm that I completed this mission and the details written above are real.'}
+                            : 'I honestly confirm that I completed this mission and the details above are real.'}
                         </span>
                       </label>
                     </div>
@@ -462,23 +420,27 @@ export function VerificationTrialModal({ quest, onClose }: VerificationTrialModa
 
                   {/* Failed Evaluation Feedback */}
                   {evaluation && !evaluation.passed && (
-                    <div className="p-4 rounded-md bg-[#26190E] border border-[#FBBF24]/50 space-y-1.5">
+                    <div className="p-4 rounded-lg bg-[#26190E] border border-[#F59E0B]/40 space-y-1.5">
                       <div className="flex items-center justify-between gap-2 text-sm">
-                        <span className="font-bold text-[#FBBF24]">{evaluation.verdictTitle}</span>
+                        <span className="font-semibold text-[#FBBF24]">
+                          {evaluation.verdictTitle}
+                        </span>
                         <span className="font-mono text-xs font-bold text-[#FBBF24] tabular-nums">
                           {copy.trial.scoreText}: {evaluation.score}/100
                         </span>
                       </div>
-                      <p className="text-sm text-[#FDE68A]/90 leading-relaxed">{evaluation.feedback}</p>
+                      <p className="text-xs text-[#FDE68A]/90 leading-relaxed">
+                        {evaluation.feedback}
+                      </p>
                     </div>
                   )}
 
-                  <div className="flex items-center justify-end gap-3 pt-2">
+                  <div className="flex items-center justify-end gap-2.5 pt-2">
                     <button
                       type="button"
                       onClick={onClose}
                       disabled={evaluating}
-                      className="px-4 py-2.5 rounded-md border border-[#1B4B8A] text-sm font-semibold text-[#C6E8FF] hover:text-white transition-colors cursor-pointer"
+                      className="px-4 py-2 rounded-md border border-white/12 text-xs font-medium text-[#CBD5E1] hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
                     >
                       {copy.common.cancel}
                     </button>
@@ -486,28 +448,23 @@ export function VerificationTrialModal({ quest, onClose }: VerificationTrialModa
                       type="submit"
                       disabled={
                         evaluating ||
-                        (verificationMode === 'ai'
-                          ? answer.trim().length < 4
-                          : answer.trim().length < 4 || !confirmedExecution)
+                        answer.trim().length < 4 ||
+                        (verificationMode === 'local' && !confirmedExecution)
                       }
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md sys-btn-primary disabled:opacity-50 text-sm font-extrabold cursor-pointer"
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-md sys-btn-primary disabled:opacity-45 text-xs font-semibold cursor-pointer"
                     >
                       {evaluating ? (
                         <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
                           <span>{copy.trial.evaluating}</span>
                         </>
                       ) : (
                         <>
-                          <Send className="w-4 h-4" />
+                          <Send className="w-3.5 h-3.5" />
                           <span>
-                            {verificationMode === 'local'
-                              ? lang === 'ar'
-                                ? 'اعتماد التحقق المحلي'
-                                : 'Verify Locally'
-                              : evaluation && !evaluation.passed
-                                ? copy.trial.tryAgainBtn
-                                : copy.trial.submitAnswer}
+                            {evaluation && !evaluation.passed
+                              ? copy.trial.tryAgainBtn
+                              : copy.trial.submitAnswer}
                           </span>
                         </>
                       )}
@@ -516,22 +473,24 @@ export function VerificationTrialModal({ quest, onClose }: VerificationTrialModa
                 </form>
               )}
 
-              {/* Passed Verdict Panel with Preview of Earned Mastery Title */}
+              {/* Passed Verdict Panel */}
               {evaluation && evaluation.passed && (
-                <div className="space-y-5">
-                  <div className="p-5 rounded-md bg-[#041F1B] border border-[#4ADE80]/55 space-y-3">
+                <div className="space-y-4">
+                  <div className="p-5 rounded-lg bg-[#072018] border border-[#22C55E]/40 space-y-3">
                     <div className="flex items-center justify-between gap-3 flex-wrap">
-                      <div className="flex items-center gap-2.5 text-[#4ADE80]">
+                      <div className="flex items-center gap-2 text-[#4ADE80]">
                         <CheckCircle2 className="w-5 h-5 shrink-0" />
-                        <span className="text-base font-extrabold">{evaluation.verdictTitle}</span>
+                        <span className="text-sm font-bold">{evaluation.verdictTitle}</span>
                       </div>
-                      <span className="font-mono text-sm font-bold text-[#4ADE80] tabular-nums">
+                      <span className="font-mono text-xs font-bold text-[#4ADE80] tabular-nums">
                         {copy.trial.scoreText}: {evaluation.score}/100
                       </span>
                     </div>
-                    <p className="text-sm text-[#DCFCE7] leading-relaxed">{evaluation.feedback}</p>
+                    <p className="text-xs sm:text-sm text-[#DCFCE7] leading-relaxed">
+                      {evaluation.feedback}
+                    </p>
 
-                    <div className="pt-3 border-t border-[#4ADE80]/25 space-y-2 text-sm tabular-nums">
+                    <div className="pt-3 border-t border-[#22C55E]/25 space-y-2 text-xs sm:text-sm tabular-nums">
                       <div className="flex items-center justify-between flex-wrap gap-3">
                         <span className="text-[#86EFAC]">{copy.trial.passedReward}</span>
                         <div className="font-mono font-bold text-white flex items-center gap-2">
@@ -546,37 +505,37 @@ export function VerificationTrialModal({ quest, onClose }: VerificationTrialModa
                       </div>
 
                       <div className="flex items-center justify-between flex-wrap gap-3">
-                        <span className="inline-flex items-center gap-1.5 text-[#FDE68A] text-xs font-semibold">
+                        <span className="inline-flex items-center gap-1.5 text-[#FDE68A] text-xs font-medium">
                           <Coins className="w-4 h-4 text-[#FBBF24]" />
                           <span>{copy.shop.goldUnit}</span>
                         </span>
-                        <span className="font-mono font-extrabold text-[#FBBF24]">
+                        <span className="font-mono font-bold text-[#FBBF24]">
                           +{goldAwarded} {copy.shop.goldUnit}
                         </span>
                       </div>
 
                       <div className="flex items-center justify-between flex-wrap gap-3">
-                        <span className="inline-flex items-center gap-1.5 text-[#7CE6FF] text-xs font-semibold">
+                        <span className="inline-flex items-center gap-1.5 text-[#BAE6FD] text-xs font-medium">
                           <Award className="w-4 h-4 text-[#4ADE80]" />
                           <span>{copy.trial.earnedTitleReward}</span>
                         </span>
-                        <span className="font-extrabold text-[#4ADE80] sys-text-glow-green">
+                        <span className="font-bold text-[#4ADE80]">
                           [{lang === 'ar' ? evaluation.earnedTitleAr : evaluation.earnedTitleEn}]
                         </span>
                       </div>
                     </div>
                   </div>
 
-                  {/* Feature #9: Archive Trial insight directly to Knowledge Vault */}
-                  <label className="flex items-start gap-3 p-3.5 rounded-xs bg-[#030D20] border border-[#1E5499] cursor-pointer">
+                  {/* Archive Trial insight directly to Knowledge Vault */}
+                  <label className="flex items-start gap-3 p-3.5 rounded-lg bg-white/[0.02] border border-white/8 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={saveToVault}
                       onChange={(e) => setSaveToVault(e.target.checked)}
-                      className="mt-0.5 accent-[#5CE1FF] cursor-pointer"
+                      className="mt-0.5 accent-[#38BDF8] cursor-pointer"
                     />
-                    <span className="text-xs text-[#C6E8FF] leading-relaxed inline-flex items-center gap-1.5">
-                      <BookMarked className="w-3.5 h-3.5 text-[#5CE1FF] shrink-0" />
+                    <span className="text-xs text-[#CBD5E1] leading-relaxed inline-flex items-center gap-1.5">
+                      <BookMarked className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
                       <span>{copy.vault.saveToVaultCheckbox}</span>
                     </span>
                   </label>
@@ -585,7 +544,7 @@ export function VerificationTrialModal({ quest, onClose }: VerificationTrialModa
                     <button
                       type="button"
                       onClick={handleClaim}
-                      className="px-6 py-3 rounded-md bg-[#4ADE80] hover:bg-[#22C55E] text-[#02120B] font-extrabold text-sm transition-colors shadow-[0_0_22px_rgba(74,222,128,0.45)] cursor-pointer"
+                      className="px-5 py-2.5 rounded-md bg-[#22C55E] hover:bg-[#16A34A] text-[#052E16] font-bold text-xs sm:text-sm transition-colors cursor-pointer"
                     >
                       {copy.trial.claimAndContinue}
                     </button>

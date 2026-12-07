@@ -1,13 +1,20 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   BookMarked,
+  Check,
+  CheckSquare,
+  Edit3,
   ExternalLink,
-  Pencil,
+  Eye,
+  FileText,
+  Hash,
+  Link2,
   Pin,
   Plus,
   Search,
+  Sparkles,
+  Tag,
   Trash2,
-  X,
 } from 'lucide-react';
 import { useSystem } from '../context/SystemContext';
 import { getCopy } from '../lib/i18n';
@@ -15,6 +22,100 @@ import { ATTRIBUTE_META } from '../lib/progression';
 import type { AttributeKey, KnowledgeNote } from '../types/system';
 
 const ATTRIBUTES: AttributeKey[] = ['academic', 'physical', 'skills', 'discipline'];
+
+/** Lightweight safe Notion-like block renderer with interactive checkboxes */
+function NotionBlockPreview({
+  content,
+  onToggleTaskLine,
+}: {
+  content: string;
+  onToggleTaskLine: (lineIndex: number) => void;
+}) {
+  const lines = content.split('\n');
+
+  return (
+    <div className="space-y-2 text-sm text-[#CBD5E1] leading-relaxed">
+      {lines.map((line, idx) => {
+        const trimmed = line.trim();
+        if (!trimmed) {
+          return <div key={idx} className="h-2" />;
+        }
+
+        const taskMatch = line.match(/^(\s*)[-*]\s+\[([ xX])\]\s+(.*)$/);
+        if (taskMatch) {
+          const checked = taskMatch[2].toLowerCase() === 'x';
+          return (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => onToggleTaskLine(idx)}
+              className="w-full flex items-start gap-2.5 text-start py-0.5 hover:bg-white/[0.03] rounded-sm px-1 -mx-1 transition-colors cursor-pointer"
+            >
+              <span
+                className={`mt-0.5 w-4 h-4 rounded-xs border flex items-center justify-center shrink-0 transition-colors ${
+                  checked
+                    ? 'bg-[#38BDF8] border-[#38BDF8] text-[#06131F]'
+                    : 'border-white/25 bg-transparent'
+                }`}
+              >
+                {checked && <Check className="w-3 h-3" />}
+              </span>
+              <span className={checked ? 'line-through text-[#64748B]' : 'text-[#E2E8F0]'}>
+                {taskMatch[3]}
+              </span>
+            </button>
+          );
+        }
+
+        if (trimmed.startsWith('### ')) {
+          return (
+            <h4 key={idx} className="text-sm font-bold text-[#F8FAFC] pt-2">
+              {trimmed.slice(4)}
+            </h4>
+          );
+        }
+
+        if (trimmed.startsWith('## ')) {
+          return (
+            <h3 key={idx} className="text-base font-bold text-[#F8FAFC] pt-2.5 border-b border-white/8 pb-1">
+              {trimmed.slice(3)}
+            </h3>
+          );
+        }
+
+        if (trimmed.startsWith('# ')) {
+          return (
+            <h2 key={idx} className="text-lg font-bold text-[#F8FAFC] pt-2">
+              {trimmed.slice(2)}
+            </h2>
+          );
+        }
+
+        if (trimmed.startsWith('> ')) {
+          return (
+            <div
+              key={idx}
+              className="px-3.5 py-2.5 rounded-md bg-white/[0.03] border border-white/10 text-xs sm:text-sm text-[#BAE6FD]"
+            >
+              {trimmed.slice(2)}
+            </div>
+          );
+        }
+
+        if (/^[-*•]\s+/.test(trimmed)) {
+          return (
+            <div key={idx} className="flex items-start gap-2 ps-1">
+              <span className="text-[#38BDF8] select-none">•</span>
+              <span>{trimmed.replace(/^[-*•]\s+/, '')}</span>
+            </div>
+          );
+        }
+
+        return <p key={idx}>{line}</p>;
+      })}
+    </div>
+  );
+}
 
 export function KnowledgeVaultView() {
   const {
@@ -31,14 +132,19 @@ export function KnowledgeVaultView() {
   const [catFilter, setCatFilter] = useState<'all' | AttributeKey>('all');
   const [modeFilter, setModeFilter] = useState<'all' | 'pinned' | 'trial'>('all');
 
-  const [formOpen, setFormOpen] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [title, setTitle] = useState('');
-  const [content, setContent] = useState('');
-  const [category, setCategory] = useState<AttributeKey>('academic');
-  const [tagsInput, setTagsInput] = useState('');
-  const [resourceUrl, setResourceUrl] = useState('');
-  const [pinned, setPinned] = useState(false);
+  const [selectedNoteId, setSelectedNoteId] = useState<string | null>(
+    state.knowledgeNotes[0]?.id ?? null
+  );
+  const [isCreatingNew, setIsCreatingNew] = useState(false);
+  const [editorMode, setEditorMode] = useState<'preview' | 'edit'>('preview');
+
+  // Draft fields for active/new document
+  const [draftTitle, setDraftTitle] = useState('');
+  const [draftContent, setDraftContent] = useState('');
+  const [draftCategory, setDraftCategory] = useState<AttributeKey>('academic');
+  const [draftTags, setDraftTags] = useState('');
+  const [draftUrl, setDraftUrl] = useState('');
+  const [savedToast, setSavedToast] = useState(false);
 
   const filteredNotes = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -59,63 +165,116 @@ export function KnowledgeVaultView() {
       });
   }, [state.knowledgeNotes, search, catFilter, modeFilter]);
 
-  const openCreate = () => {
-    setEditingId(null);
-    setTitle('');
-    setContent('');
-    setCategory('academic');
-    setTagsInput('');
-    setResourceUrl('');
-    setPinned(false);
-    setFormOpen(true);
+  const activeNote: KnowledgeNote | null = useMemo(() => {
+    if (isCreatingNew) return null;
+    return state.knowledgeNotes.find((n) => n.id === selectedNoteId) ?? filteredNotes[0] ?? null;
+  }, [isCreatingNew, state.knowledgeNotes, selectedNoteId, filteredNotes]);
+
+  // Sync draft state whenever active note changes
+  useEffect(() => {
+    if (isCreatingNew) return;
+    if (activeNote) {
+      setDraftTitle(activeNote.title);
+      setDraftContent(activeNote.content);
+      setDraftCategory(activeNote.category);
+      setDraftTags(activeNote.tags.join(', '));
+      setDraftUrl(activeNote.resourceUrl ?? '');
+    }
+  }, [activeNote, isCreatingNew]);
+
+  const startNewPage = () => {
+    setIsCreatingNew(true);
+    setSelectedNoteId(null);
+    setEditorMode('edit');
+    setDraftTitle('');
+    setDraftContent('');
+    setDraftCategory('academic');
+    setDraftTags('');
+    setDraftUrl('');
   };
 
-  const openEdit = (note: KnowledgeNote) => {
-    setEditingId(note.id);
-    setTitle(note.title);
-    setContent(note.content);
-    setCategory(note.category);
-    setTagsInput(note.tags.join(', '));
-    setResourceUrl(note.resourceUrl ?? '');
-    setPinned(note.pinned);
-    setFormOpen(true);
+  const handleSelectNote = (note: KnowledgeNote) => {
+    setIsCreatingNew(false);
+    setSelectedNoteId(note.id);
+    setEditorMode('preview');
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim() || !content.trim()) return;
-    const tags = tagsInput
+  const handleSaveDocument = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!draftTitle.trim() || !draftContent.trim()) return;
+
+    const tags = draftTags
       .split(/[،,]/)
       .map((t) => t.trim())
       .filter(Boolean);
 
     const safeUrl =
-      resourceUrl.trim() && /^https?:\/\//i.test(resourceUrl.trim())
-        ? resourceUrl.trim()
+      draftUrl.trim() && /^https?:\/\//i.test(draftUrl.trim())
+        ? draftUrl.trim()
         : undefined;
 
-    if (editingId) {
-      updateKnowledgeNote(editingId, {
-        title,
-        content,
-        category,
-        tags,
-        resourceUrl: safeUrl ?? '',
-        pinned,
-      });
-    } else {
-      addKnowledgeNote({
-        title,
-        content,
-        category,
+    if (isCreatingNew || !activeNote) {
+      const created = addKnowledgeNote({
+        title: draftTitle.trim(),
+        content: draftContent.trim(),
+        category: draftCategory,
         tags,
         resourceUrl: safeUrl,
-        pinned,
+        pinned: false,
         sourceType: 'manual',
       });
+      setIsCreatingNew(false);
+      setSelectedNoteId(created.id);
+      setEditorMode('preview');
+    } else {
+      updateKnowledgeNote(activeNote.id, {
+        title: draftTitle.trim(),
+        content: draftContent.trim(),
+        category: draftCategory,
+        tags,
+        resourceUrl: safeUrl ?? '',
+      });
+      setEditorMode('preview');
     }
-    setFormOpen(false);
-    setEditingId(null);
+
+    setSavedToast(true);
+    window.setTimeout(() => setSavedToast(false), 2000);
+  };
+
+  const handleToggleCheckboxInPreview = (lineIdx: number) => {
+    if (!activeNote) return;
+    const lines = activeNote.content.split('\n');
+    const target = lines[lineIdx];
+    if (!target) return;
+    if (/\[\s\]/.test(target)) {
+      lines[lineIdx] = target.replace(/\[\s\]/, '[x]');
+    } else if (/\[[xX]\]/.test(target)) {
+      lines[lineIdx] = target.replace(/\[[xX]\]/, '[ ]');
+    } else {
+      return;
+    }
+    const nextContent = lines.join('\n');
+    setDraftContent(nextContent);
+    updateKnowledgeNote(activeNote.id, { content: nextContent });
+  };
+
+  const insertTemplate = (kind: 'checklist' | 'study' | 'lesson') => {
+    const snippets = {
+      checklist:
+        lang === 'ar'
+          ? '\n## قائمة التنفيذ\n- [ ] الخطوة الأولى\n- [ ] الخطوة الثانية\n- [ ] مراجعة النتيجة\n'
+          : '\n## Action Checklist\n- [ ] First concrete step\n- [ ] Second concrete step\n- [ ] Verify result\n',
+      study:
+        lang === 'ar'
+          ? '\n## الخلاصة الأساسية\n> أهم فكرة يجب تذكرها دائمًا\n\n- نقطة رئيسية 1\n- نقطة رئيسية 2\n\n## تطبيق عملي\n- [ ] تمرين تطبيقي على الفكرة\n'
+          : '\n## Core Takeaway\n> Key insight worth remembering\n\n- Primary concept 1\n- Primary concept 2\n\n## Practical Application\n- [ ] Apply this concept in a drill\n',
+      lesson:
+        lang === 'ar'
+          ? '\n## ماذا حدث؟\n- \n\n## الدرس المستفاد\n> \n\n## القاعدة للمستقبل\n- [ ] '
+          : '\n## Context\n- \n\n## Lesson Learned\n> \n\n## Rule Going Forward\n- [ ] ',
+    };
+    setDraftContent((prev) => `${prev.trimEnd()}${snippets[kind]}`);
+    setEditorMode('edit');
   };
 
   const getSourceLabel = (source: KnowledgeNote['sourceType']) => {
@@ -125,316 +284,391 @@ export function KnowledgeVaultView() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="space-y-1">
-          <h2 className="text-2xl font-extrabold text-[#F4FBFF] sys-text-glow">
+          <h2 className="text-2xl font-bold text-[#F8FAFC] tracking-tight">
             {copy.vault.title}
           </h2>
-          <p className="text-sm text-[#8CC2E8] max-w-2xl leading-relaxed">
+          <p className="text-sm text-[#94A3B8] max-w-2xl leading-relaxed">
             {copy.vault.subtitle}
           </p>
         </div>
 
         <button
           type="button"
-          onClick={openCreate}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xs sys-btn-primary text-xs font-extrabold whitespace-nowrap shrink-0 self-start cursor-pointer"
+          onClick={startNewPage}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md sys-btn-primary text-xs font-semibold whitespace-nowrap shrink-0 self-start cursor-pointer"
         >
-          <Plus className="w-4 h-4" />
+          <Plus className="w-3.5 h-3.5" />
           <span>{copy.vault.newNoteBtn}</span>
         </button>
       </div>
 
-      {/* Create / Edit Note Panel */}
-      {formOpen && (
-        <section className="sys-panel rounded-xs p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-extrabold text-[#F4FBFF]">{copy.vault.newNoteBtn}</h3>
-            <button
-              type="button"
-              onClick={() => setFormOpen(false)}
-              aria-label={copy.common.close}
-              className="p-1.5 text-[#8AB3D8] hover:text-white cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
+      {/* Notion-Inspired 2-Pane Split Workspace */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* LEFT PANE: Page Tree, Search & Filters */}
+        <aside className="lg:col-span-4 sys-panel rounded-lg p-3.5 space-y-3">
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-[#64748B] absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={copy.vault.searchPlaceholder}
+              className="sys-input w-full ps-9 pe-3 py-1.5 rounded-md text-xs"
+            />
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-              <div className="md:col-span-8 space-y-1.5">
-                <label htmlFor="vault-title" className="block text-xs font-semibold text-[#C6E8FF]">
-                  {copy.vault.fieldTitle}
-                </label>
-                <input
-                  id="vault-title"
-                  type="text"
-                  required
-                  maxLength={140}
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder={copy.vault.fieldTitlePlaceholder}
-                  className="w-full px-3.5 py-2.5 rounded-xs bg-[#030B1B] border border-[#1B4B8A] text-sm text-white placeholder-[#4E79A8] focus:outline-none focus:border-[#5CE1FF]"
-                />
-              </div>
-
-              <div className="md:col-span-4 space-y-1.5">
-                <label htmlFor="vault-cat" className="block text-xs font-semibold text-[#C6E8FF]">
-                  {copy.missions.fieldCategory}
-                </label>
-                <select
-                  id="vault-cat"
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value as AttributeKey)}
-                  className="w-full px-3.5 py-2.5 rounded-xs bg-[#030B1B] border border-[#1B4B8A] text-sm text-white focus:outline-none focus:border-[#5CE1FF]"
+          {/* Mode + Category Compact Filters */}
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="inline-flex items-center p-0.5 rounded-md bg-white/[0.03] border border-white/8">
+              {(['all', 'pinned', 'trial'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setModeFilter(m)}
+                  className={`px-2 py-1 rounded-sm text-[11px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                    modeFilter === m
+                      ? 'bg-white/12 text-[#F8FAFC]'
+                      : 'text-[#94A3B8] hover:text-white'
+                  }`}
                 >
-                  {ATTRIBUTES.map((a) => (
-                    <option key={a} value={a}>
-                      {copy.attributes[a]}
-                    </option>
-                  ))}
-                </select>
-              </div>
+                  {m === 'all'
+                    ? copy.common.all
+                    : m === 'pinned'
+                      ? copy.vault.pinnedOnly
+                      : copy.vault.fromTrialsOnly}
+                </button>
+              ))}
             </div>
 
-            <div className="space-y-1.5">
-              <label htmlFor="vault-content" className="block text-xs font-semibold text-[#C6E8FF]">
-                {copy.vault.fieldContent}
-              </label>
-              <textarea
-                id="vault-content"
-                rows={5}
-                required
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                placeholder={copy.vault.fieldContentPlaceholder}
-                className="w-full px-3.5 py-2.5 rounded-xs bg-[#030B1B] border border-[#1B4B8A] text-sm text-white placeholder-[#4E79A8] focus:outline-none focus:border-[#5CE1FF] resize-y leading-relaxed"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label htmlFor="vault-tags" className="block text-xs font-semibold text-[#C6E8FF]">
-                  {copy.vault.fieldTags}
-                </label>
-                <input
-                  id="vault-tags"
-                  type="text"
-                  value={tagsInput}
-                  onChange={(e) => setTagsInput(e.target.value)}
-                  placeholder={copy.vault.fieldTagsPlaceholder}
-                  className="w-full px-3.5 py-2.5 rounded-xs bg-[#030B1B] border border-[#1B4B8A] text-sm text-white placeholder-[#4E79A8] focus:outline-none focus:border-[#5CE1FF]"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label htmlFor="vault-url" className="block text-xs font-semibold text-[#C6E8FF]">
-                  {copy.vault.fieldUrl}
-                </label>
-                <input
-                  id="vault-url"
-                  type="url"
-                  value={resourceUrl}
-                  onChange={(e) => setResourceUrl(e.target.value)}
-                  placeholder={copy.vault.fieldUrlPlaceholder}
-                  className="w-full px-3.5 py-2.5 rounded-xs bg-[#030B1B] border border-[#1B4B8A] text-sm font-mono text-white placeholder-[#4E79A8] focus:outline-none focus:border-[#5CE1FF]"
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-2.5">
-              <button
-                type="button"
-                onClick={() => setFormOpen(false)}
-                className="px-4 py-2 rounded-xs border border-[#1B4B8A] text-xs font-semibold text-[#C6E8FF] hover:text-white cursor-pointer"
-              >
-                {copy.common.cancel}
-              </button>
-              <button
-                type="submit"
-                className="px-5 py-2 rounded-xs sys-btn-primary text-xs font-extrabold cursor-pointer"
-              >
-                {copy.common.save}
-              </button>
-            </div>
-          </form>
-        </section>
-      )}
-
-      {/* Search & Filters */}
-      <section className="sys-panel rounded-xs p-4 space-y-3.5">
-        <div className="relative">
-          <Search className="w-4 h-4 text-[#7EA8D6] absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={copy.vault.searchPlaceholder}
-            className="w-full ps-10 pe-4 py-2.5 rounded-xs bg-[#030B1B] border border-[#1B4B8A] text-sm text-white placeholder-[#4E79A8] focus:outline-none focus:border-[#5CE1FF]"
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <button
-              type="button"
-              onClick={() => setCatFilter('all')}
-              className={`px-3 py-1.5 rounded-xs text-xs font-bold border transition-colors whitespace-nowrap cursor-pointer ${
-                catFilter === 'all'
-                  ? 'bg-[#00A8FF]/20 border-[#5CE1FF] text-white'
-                  : 'bg-[#030B1B]/70 border-[#9BE7FF]/20 text-[#8AB3D8] hover:text-white'
-              }`}
+            <select
+              value={catFilter}
+              onChange={(e) => setCatFilter(e.target.value as 'all' | AttributeKey)}
+              aria-label={copy.missions.fieldCategory}
+              className="sys-input px-2 py-1 rounded-md text-[11px]"
             >
-              {copy.common.all}
-            </button>
-            {ATTRIBUTES.map((a) => (
-              <button
-                key={a}
-                type="button"
-                onClick={() => setCatFilter(a)}
-                className={`px-3 py-1.5 rounded-xs text-xs font-bold border transition-colors whitespace-nowrap cursor-pointer ${
-                  catFilter === a
-                    ? 'bg-[#00A8FF]/20 border-[#5CE1FF] text-white'
-                    : 'bg-[#030B1B]/70 border-[#9BE7FF]/20 text-[#8AB3D8] hover:text-white'
-                }`}
-              >
-                {copy.attributes[a]}
-              </button>
-            ))}
+              <option value="all">{copy.common.all}</option>
+              {ATTRIBUTES.map((a) => (
+                <option key={a} value={a}>
+                  {copy.attributes[a]}
+                </option>
+              ))}
+            </select>
           </div>
 
-          <div className="flex items-center gap-1.5">
-            {(['all', 'pinned', 'trial'] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                onClick={() => setModeFilter(m)}
-                className={`px-3 py-1.5 rounded-xs text-xs font-semibold border transition-colors whitespace-nowrap cursor-pointer ${
-                  modeFilter === m
-                    ? 'bg-[#062247] border-[#5CE1FF] text-[#DCF6FF]'
-                    : 'bg-[#030B1B]/60 border-[#9BE7FF]/18 text-[#8AB3D8] hover:text-white'
-                }`}
-              >
-                {m === 'all'
-                  ? copy.common.all
-                  : m === 'pinned'
-                    ? copy.vault.pinnedOnly
-                    : copy.vault.fromTrialsOnly}
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
+          {/* Notion-Style Page Tree List */}
+          <div className="max-h-[560px] overflow-y-auto divide-y divide-white/6 pt-1">
+            {filteredNotes.length === 0 ? (
+              <div className="py-10 text-center space-y-2">
+                <BookMarked className="w-6 h-6 text-[#475569] mx-auto" />
+                <p className="text-xs text-[#94A3B8]">{copy.vault.emptyTitle}</p>
+              </div>
+            ) : (
+              filteredNotes.map((note) => {
+                const isSelected = !isCreatingNew && activeNote?.id === note.id;
+                const attrColor = ATTRIBUTE_META[note.category].color;
 
-      {/* Notes Grid */}
-      {filteredNotes.length === 0 ? (
-        <section className="sys-panel rounded-xs py-14 px-6 text-center space-y-3">
-          <BookMarked className="w-8 h-8 text-[#5CE1FF]/60 mx-auto" />
-          <h3 className="text-base font-extrabold text-[#F4FBFF]">{copy.vault.emptyTitle}</h3>
-          <p className="text-sm text-[#8CC2E8] max-w-md mx-auto leading-relaxed">
-            {copy.vault.emptyDesc}
-          </p>
-          <button
-            type="button"
-            onClick={openCreate}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xs sys-btn-primary text-xs font-extrabold cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{copy.vault.newNoteBtn}</span>
-          </button>
-        </section>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {filteredNotes.map((note) => {
-            const attrColor = ATTRIBUTE_META[note.category].color;
-            return (
-              <article
-                key={note.id}
-                className="sys-panel sys-panel-hover rounded-xs p-5 flex flex-col justify-between gap-4"
+                return (
+                  <button
+                    key={note.id}
+                    type="button"
+                    onClick={() => handleSelectNote(note)}
+                    className={`w-full text-start px-2.5 py-2.5 rounded-md transition-colors flex items-start justify-between gap-2 cursor-pointer ${
+                      isSelected
+                        ? 'bg-white/[0.09] text-[#F8FAFC]'
+                        : 'hover:bg-white/[0.04] text-[#CBD5E1]'
+                    }`}
+                  >
+                    <div className="flex items-start gap-2 min-w-0">
+                      <FileText
+                        className="w-3.5 h-3.5 mt-0.5 shrink-0"
+                        style={{ color: attrColor }}
+                      />
+                      <div className="min-w-0 space-y-0.5">
+                        <p className="text-xs font-semibold truncate">{note.title}</p>
+                        <p className="text-[11px] text-[#64748B] truncate">
+                          {note.content.replace(/[#>*[\]]/g, '').slice(0, 64)}
+                        </p>
+                      </div>
+                    </div>
+                    {note.pinned && (
+                      <Pin className="w-3 h-3 text-[#FBBF24] shrink-0 mt-0.5" />
+                    )}
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </aside>
+
+        {/* RIGHT PANE: Notion Document Canvas & Properties */}
+        <section className="lg:col-span-8 sys-panel rounded-lg p-5 sm:p-7 min-h-[520px] flex flex-col">
+          {!isCreatingNew && !activeNote ? (
+            <div className="flex-1 flex flex-col items-center justify-center text-center py-14 space-y-3">
+              <BookMarked className="w-9 h-9 text-[#38BDF8]/50" />
+              <h3 className="text-base font-bold text-[#F8FAFC]">{copy.vault.emptyTitle}</h3>
+              <p className="text-sm text-[#94A3B8] max-w-md leading-relaxed">
+                {copy.vault.emptyDesc}
+              </p>
+              <button
+                type="button"
+                onClick={startNewPage}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md sys-btn-primary text-xs font-semibold cursor-pointer"
               >
-                <div className="space-y-2.5">
-                  <div className="flex items-start justify-between gap-3">
-                    <h3 className="text-base font-extrabold text-[#F4FBFF] leading-snug">
-                      {note.title}
-                    </h3>
-                    <div className="flex items-center gap-1 shrink-0">
+                <Plus className="w-3.5 h-3.5" />
+                <span>{copy.vault.newNoteBtn}</span>
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleSaveDocument} className="flex-1 flex flex-col space-y-5">
+              {/* Document Top Action Bar */}
+              <div className="flex items-center justify-between gap-3 pb-3 border-b border-white/8 flex-wrap">
+                <div className="inline-flex items-center p-0.5 rounded-md bg-white/[0.04] border border-white/8">
+                  <button
+                    type="button"
+                    disabled={isCreatingNew}
+                    onClick={() => setEditorMode('preview')}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 ${
+                      editorMode === 'preview'
+                        ? 'bg-white/12 text-[#F8FAFC]'
+                        : 'text-[#94A3B8] hover:text-white'
+                    }`}
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>{lang === 'ar' ? 'قراءة' : 'Read'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditorMode('edit')}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-xs font-medium transition-colors cursor-pointer ${
+                      editorMode === 'edit'
+                        ? 'bg-white/12 text-[#F8FAFC]'
+                        : 'text-[#94A3B8] hover:text-white'
+                    }`}
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                    <span>{lang === 'ar' ? 'تحرير' : 'Edit'}</span>
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  {savedToast && (
+                    <span className="text-xs font-medium text-[#4ADE80] px-2">
+                      {lang === 'ar' ? 'تم الحفظ' : 'Saved'}
+                    </span>
+                  )}
+
+                  {activeNote && !isCreatingNew && (
+                    <>
                       <button
                         type="button"
-                        onClick={() => togglePinKnowledgeNote(note.id)}
+                        onClick={() => togglePinKnowledgeNote(activeNote.id)}
                         aria-label={copy.vault.pinnedOnly}
-                        className={`p-1.5 transition-colors cursor-pointer ${
-                          note.pinned ? 'text-[#FBBF24]' : 'text-[#6A9AC7] hover:text-white'
+                        className={`p-1.5 rounded-md border border-white/8 transition-colors cursor-pointer ${
+                          activeNote.pinned
+                            ? 'bg-[#FBBF24]/15 text-[#FBBF24] border-[#FBBF24]/35'
+                            : 'text-[#94A3B8] hover:text-white hover:bg-white/5'
                         }`}
                       >
                         <Pin className="w-3.5 h-3.5" />
                       </button>
                       <button
                         type="button"
-                        onClick={() => openEdit(note)}
-                        aria-label={copy.common.edit}
-                        className="p-1.5 text-[#6A9AC7] hover:text-white cursor-pointer"
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => deleteKnowledgeNote(note.id)}
+                        onClick={() => {
+                          deleteKnowledgeNote(activeNote.id);
+                          setSelectedNoteId(null);
+                        }}
                         aria-label={copy.common.delete}
-                        className="p-1.5 text-[#6A9AC7] hover:text-[#FB7185] cursor-pointer"
+                        className="p-1.5 rounded-md border border-white/8 text-[#94A3B8] hover:text-[#FB7185] hover:bg-white/5 transition-colors cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
-                    </div>
-                  </div>
+                    </>
+                  )}
 
-                  <p className="text-sm text-[#C6E8FF] leading-relaxed whitespace-pre-line line-clamp-6">
-                    {note.content}
-                  </p>
-
-                  {note.resourceUrl && (
-                    <a
-                      href={note.resourceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-xs font-mono text-[#5CE1FF] hover:text-white transition-colors truncate max-w-full"
+                  {editorMode === 'edit' && (
+                    <button
+                      type="submit"
+                      disabled={!draftTitle.trim() || !draftContent.trim()}
+                      className="px-3.5 py-1.5 rounded-md sys-btn-primary disabled:opacity-45 text-xs font-semibold cursor-pointer"
                     >
-                      <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">{note.resourceUrl}</span>
-                    </a>
+                      {copy.common.save}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Large Notion-Style Page Title */}
+              {editorMode === 'edit' ? (
+                <input
+                  type="text"
+                  required
+                  maxLength={140}
+                  value={draftTitle}
+                  onChange={(e) => setDraftTitle(e.target.value)}
+                  placeholder={copy.vault.fieldTitlePlaceholder}
+                  className="w-full bg-transparent text-2xl font-bold text-[#F8FAFC] placeholder-[#475569] focus:outline-none"
+                />
+              ) : (
+                <h2 className="text-2xl font-bold text-[#F8FAFC] leading-snug">
+                  {activeNote?.title}
+                </h2>
+              )}
+
+              {/* Notion-Style Clean Inline Page Properties */}
+              <div className="rounded-lg border border-white/8 bg-white/[0.02] divide-y divide-white/6 text-xs">
+                <div className="px-3.5 py-2 flex items-center justify-between gap-4">
+                  <span className="text-[#64748B] inline-flex items-center gap-1.5 shrink-0">
+                    <Hash className="w-3.5 h-3.5" />
+                    {copy.missions.fieldCategory}
+                  </span>
+                  {editorMode === 'edit' ? (
+                    <select
+                      value={draftCategory}
+                      onChange={(e) => setDraftCategory(e.target.value as AttributeKey)}
+                      className="sys-input px-2 py-1 rounded-sm text-xs"
+                    >
+                      {ATTRIBUTES.map((a) => (
+                        <option key={a} value={a}>
+                          {copy.attributes[a]}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <span
+                      style={{ color: ATTRIBUTE_META[draftCategory].color }}
+                      className="font-semibold"
+                    >
+                      {copy.attributes[draftCategory]}
+                    </span>
                   )}
                 </div>
 
-                {/* Unboxed clean metadata footer */}
-                <div className="pt-3 border-t border-[#9BE7FF]/15 flex items-center justify-between gap-2 flex-wrap text-xs text-[#7EA8D6] tabular-nums">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span style={{ color: attrColor }} className="font-semibold">
-                      {copy.attributes[note.category]}
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span>{getSourceLabel(note.sourceType)}</span>
-                    {note.tags.length > 0 && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span className="font-mono text-[#8CC2E8]">
-                          {note.tags.map((t) => `#${t}`).join(' ')}
-                        </span>
-                      </>
-                    )}
-                  </div>
-                  <span className="font-mono text-[11px]">
-                    {new Date(note.updatedAt).toLocaleDateString(
-                      lang === 'ar' ? 'ar-EG' : 'en-US',
-                      { month: 'short', day: 'numeric' }
-                    )}
+                <div className="px-3.5 py-2 flex items-center justify-between gap-4">
+                  <span className="text-[#64748B] inline-flex items-center gap-1.5 shrink-0">
+                    <Tag className="w-3.5 h-3.5" />
+                    {copy.vault.fieldTags}
                   </span>
+                  {editorMode === 'edit' ? (
+                    <input
+                      type="text"
+                      value={draftTags}
+                      onChange={(e) => setDraftTags(e.target.value)}
+                      placeholder={copy.vault.fieldTagsPlaceholder}
+                      className="sys-input flex-1 max-w-xs px-2 py-1 rounded-sm text-xs"
+                    />
+                  ) : (
+                    <span className="font-mono text-[#94A3B8] truncate">
+                      {activeNote && activeNote.tags.length > 0
+                        ? activeNote.tags.map((t) => `#${t}`).join('  ')
+                        : '—'}
+                    </span>
+                  )}
                 </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
+
+                <div className="px-3.5 py-2 flex items-center justify-between gap-4">
+                  <span className="text-[#64748B] inline-flex items-center gap-1.5 shrink-0">
+                    <Link2 className="w-3.5 h-3.5" />
+                    {copy.vault.fieldUrl}
+                  </span>
+                  {editorMode === 'edit' ? (
+                    <input
+                      type="url"
+                      value={draftUrl}
+                      onChange={(e) => setDraftUrl(e.target.value)}
+                      placeholder={copy.vault.fieldUrlPlaceholder}
+                      className="sys-input flex-1 max-w-xs px-2 py-1 rounded-sm text-xs font-mono"
+                    />
+                  ) : activeNote?.resourceUrl ? (
+                    <a
+                      href={activeNote.resourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-mono text-[#38BDF8] hover:text-white truncate max-w-xs"
+                    >
+                      <ExternalLink className="w-3 h-3 shrink-0" />
+                      <span className="truncate">{activeNote.resourceUrl}</span>
+                    </a>
+                  ) : (
+                    <span className="text-[#475569]">—</span>
+                  )}
+                </div>
+
+                {activeNote && !isCreatingNew && (
+                  <div className="px-3.5 py-2 flex items-center justify-between gap-4 text-[#64748B] tabular-nums">
+                    <span>{getSourceLabel(activeNote.sourceType)}</span>
+                    <span className="font-mono text-[11px]">
+                      {new Date(activeNote.updatedAt).toLocaleDateString(
+                        lang === 'ar' ? 'ar-EG' : 'en-US',
+                        { year: 'numeric', month: 'short', day: 'numeric' }
+                      )}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* Editor vs Rendered Notion Blocks */}
+              {editorMode === 'edit' ? (
+                <div className="flex-1 flex flex-col space-y-3">
+                  {/* Notion Quick Block Template Inserts */}
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-[11px] text-[#64748B] me-1">
+                      {lang === 'ar' ? 'إدراج سريع:' : 'Insert block:'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => insertTemplate('checklist')}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white/[0.04] hover:bg-white/[0.08] border border-white/8 text-[11px] text-[#CBD5E1] cursor-pointer"
+                    >
+                      <CheckSquare className="w-3 h-3 text-[#38BDF8]" />
+                      <span>{lang === 'ar' ? 'قائمة مهام' : 'Checklist'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => insertTemplate('study')}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white/[0.04] hover:bg-white/[0.08] border border-white/8 text-[11px] text-[#CBD5E1] cursor-pointer"
+                    >
+                      <Sparkles className="w-3 h-3 text-[#38BDF8]" />
+                      <span>{lang === 'ar' ? 'ملخص دراسة' : 'Study Notes'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => insertTemplate('lesson')}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white/[0.04] hover:bg-white/[0.08] border border-white/8 text-[11px] text-[#CBD5E1] cursor-pointer"
+                    >
+                      <FileText className="w-3 h-3 text-[#FBBF24]" />
+                      <span>{lang === 'ar' ? 'درس مستفاد' : 'Lesson Learned'}</span>
+                    </button>
+                  </div>
+
+                  <textarea
+                    rows={12}
+                    required
+                    value={draftContent}
+                    onChange={(e) => setDraftContent(e.target.value)}
+                    placeholder={
+                      lang === 'ar'
+                        ? 'اكتب بحرية... يدعم العناوين (#)، القوائم (-)، الاقتباسات (>)، ومربعات الإنجاز (- [ ])...'
+                        : 'Write freely... Supports # headings, - bullets, > callouts, and - [ ] interactive checkboxes...'
+                    }
+                    className="sys-input flex-1 w-full px-4 py-3 rounded-lg text-sm leading-relaxed resize-y font-sans"
+                  />
+                </div>
+              ) : (
+                <div className="flex-1 pt-1">
+                  <NotionBlockPreview
+                    content={activeNote?.content ?? ''}
+                    onToggleTaskLine={handleToggleCheckboxInPreview}
+                  />
+                </div>
+              )}
+            </form>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

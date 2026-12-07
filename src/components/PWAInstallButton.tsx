@@ -53,11 +53,11 @@ export function PWAInstallButton({
         onClick={() => {
           void install();
         }}
-        className={`inline-flex items-center justify-center gap-2 rounded-xs bg-[#062147]/85 hover:bg-[#0A3268] border border-[#5CE1FF]/60 text-xs font-bold text-[#E8FAFF] transition-colors whitespace-nowrap cursor-pointer ${
-          compact ? 'w-full py-2 px-3' : 'px-4 py-2.5'
+        className={`inline-flex items-center justify-center gap-2 rounded-lg bg-[#38BDF8]/15 hover:bg-[#38BDF8]/25 border border-[#38BDF8]/35 text-xs font-semibold text-[#E0F2FE] transition-colors whitespace-nowrap cursor-pointer ${
+          compact ? 'w-full py-2 px-3' : 'px-3.5 py-2'
         }`}
       >
-        <Download className="w-3.5 h-3.5 text-[#5CE1FF] shrink-0" />
+        <Download className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
         <span>{labels.installBtn}</span>
       </button>
     );
@@ -69,44 +69,44 @@ export function PWAInstallButton({
         <button
           type="button"
           onClick={() => setShowGuide(true)}
-          className={`inline-flex items-center justify-center gap-2 rounded-xs bg-[#030D20]/70 hover:bg-[#071D3F]/85 border border-[#9BE7FF]/35 text-xs font-semibold text-[#D6F2FF] hover:text-white transition-colors whitespace-nowrap cursor-pointer ${
-            compact ? 'w-full py-2 px-3' : 'px-4 py-2.5'
+          className={`inline-flex items-center justify-center gap-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-medium text-[#CBD5E1] hover:text-white transition-colors whitespace-nowrap cursor-pointer ${
+            compact ? 'w-full py-2 px-3' : 'px-3.5 py-2'
           }`}
         >
-          <Smartphone className="w-3.5 h-3.5 text-[#5CE1FF] shrink-0" />
+          <Smartphone className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
           <span>{isIOS ? labels.iosBtn : labels.manualBtn}</span>
         </button>
 
         {showGuide && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
             role="dialog"
             aria-modal="true"
           >
-            <div className="w-full max-w-sm sys-panel rounded-xs p-6 space-y-4">
+            <div className="w-full max-w-sm sys-panel rounded-xl p-6 space-y-4">
               <div className="flex items-center justify-between gap-3">
-                <h3 className="text-base font-extrabold text-[#F4FBFF]">{labels.guideTitle}</h3>
+                <h3 className="text-sm font-semibold text-[#F1F5F9]">{labels.guideTitle}</h3>
                 <button
                   type="button"
                   onClick={() => setShowGuide(false)}
                   aria-label={labels.close}
-                  className="p-1.5 rounded-xs text-[#8AB3D8] hover:text-white cursor-pointer"
+                  className="p-1.5 rounded-md text-[#94A3B8] hover:text-white hover:bg-white/[0.06] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
               {isIOS ? (
-                <div className="space-y-2 text-sm text-[#C6E8FF] leading-relaxed">
+                <div className="space-y-2 text-sm text-[#CBD5E1] leading-relaxed">
                   <p>{labels.iosStep1}</p>
                   <p>{labels.iosStep2}</p>
                 </div>
               ) : (
-                <p className="text-sm text-[#C6E8FF] leading-relaxed">{labels.desktopStep}</p>
+                <p className="text-sm text-[#CBD5E1] leading-relaxed">{labels.desktopStep}</p>
               )}
               <button
                 type="button"
                 onClick={() => setShowGuide(false)}
-                className="w-full py-2.5 rounded-xs sys-btn-primary text-xs font-extrabold cursor-pointer"
+                className="w-full py-2 rounded-lg sys-btn-primary text-xs font-semibold cursor-pointer"
               >
                 {labels.close}
               </button>
@@ -125,8 +125,8 @@ export function OfflineIndicator({ lang }: { lang: Language }) {
   if (isOnline) return null;
 
   return (
-    <div className="fixed bottom-4 start-4 z-50 flex items-center gap-2 rounded-xs bg-[#26190E]/95 border border-[#FBBF24]/60 px-3.5 py-2 text-xs font-semibold text-[#FDE68A] shadow-lg">
-      <WifiOff className="w-3.5 h-3.5 text-[#FBBF24] shrink-0" />
+    <div className="fixed bottom-4 start-4 z-50 flex items-center gap-2 rounded-lg bg-[#1C160C]/95 border border-[#F59E0B]/45 px-3.5 py-2 text-xs font-medium text-[#FDE68A] shadow-lg backdrop-blur-md">
+      <WifiOff className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />
       <span>
         {lang === 'ar'
           ? 'وضع عدم الاتصال — بياناتك محفوظة وتعمل على جهازك'

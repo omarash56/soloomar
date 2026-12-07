@@ -22,6 +22,8 @@ import { PWAInstallButton } from './PWAInstallButton';
 import { TEST_ALARM_EVENT } from './ReminderEngine';
 import { REALM_BACKDROPS } from './WorldBackdrop';
 
+const LEAD_TIME_OPTIONS = [5, 10, 15, 30];
+
 export function SettingsView() {
   const {
     state,
@@ -127,12 +129,10 @@ export function SettingsView() {
           link.parentNode.removeChild(link);
         }
       }, 200);
-      // Keep the object URL alive long enough for mobile download sheets to finish reading
       window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 
       setImportStatus({ ok: true, msg: copy.settings.exportStarted });
     } catch {
-      // Fallback: try data URI download, otherwise copy JSON to clipboard
       try {
         const dataLink = document.createElement('a');
         dataLink.href = `data:application/json;charset=utf-8,${encodeURIComponent(json)}`;
@@ -163,7 +163,6 @@ export function SettingsView() {
       }
       handleExport();
     } catch (err) {
-      // Ignore user cancellation on native share sheet
       if (err instanceof Error && err.name === 'AbortError') return;
       handleExport();
     }
@@ -223,19 +222,19 @@ export function SettingsView() {
   return (
     <div className="space-y-6 max-w-3xl">
       <div className="space-y-1">
-        <h2 className="text-2xl font-extrabold text-[#E8FAFF] sys-text-glow">
+        <h2 className="text-2xl font-bold tracking-tight text-[#F1F5F9]">
           {copy.settings.title}
         </h2>
-        <p className="text-sm text-[#8CC2E8]">{copy.settings.subtitle}</p>
+        <p className="text-sm text-[#94A3B8]">{copy.settings.subtitle}</p>
       </div>
 
       {/* Player Profile */}
-      <section className="sys-panel rounded-lg p-6 space-y-5">
-        <h3 className="text-base font-bold text-[#E8FAFF]">{copy.settings.profileCard}</h3>
+      <section className="sys-panel rounded-xl p-6 space-y-5">
+        <h3 className="text-sm font-semibold text-[#F1F5F9]">{copy.settings.profileCard}</h3>
         <form onSubmit={handleSaveProfile} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="space-y-1.5">
-              <label htmlFor="settings-name" className="block text-xs font-semibold text-[#C6E8FF]">
+              <label htmlFor="settings-name" className="block text-xs font-medium text-[#94A3B8]">
                 {copy.settings.playerName}
               </label>
               <input
@@ -244,12 +243,12 @@ export function SettingsView() {
                 maxLength={40}
                 value={nameInput}
                 onChange={(e) => setNameInput(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-md bg-[#030B1B] border border-[#1B4B8A] text-sm text-white focus:outline-none focus:border-[#38D4FF]"
+                className="w-full px-3.5 py-2 rounded-lg sys-input text-sm"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="settings-quota" className="block text-xs font-semibold text-[#C6E8FF]">
+              <label htmlFor="settings-quota" className="block text-xs font-medium text-[#94A3B8]">
                 {copy.settings.dailyQuota}
               </label>
               <input
@@ -259,12 +258,12 @@ export function SettingsView() {
                 max={20}
                 value={quotaInput}
                 onChange={(e) => setQuotaInput(Number(e.target.value) || 3)}
-                className="w-full px-3.5 py-2.5 rounded-md bg-[#030B1B] border border-[#1B4B8A] text-sm font-mono text-white tabular-nums focus:outline-none focus:border-[#38D4FF]"
+                className="w-full px-3.5 py-2 rounded-lg sys-input text-sm font-mono tabular-nums"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="settings-work-hours" className="block text-xs font-semibold text-[#C6E8FF]">
+              <label htmlFor="settings-work-hours" className="block text-xs font-medium text-[#94A3B8]">
                 {copy.notificationsSettings.workHoursLabel}
               </label>
               <input
@@ -274,7 +273,7 @@ export function SettingsView() {
                 max={18}
                 value={workHoursInput}
                 onChange={(e) => setWorkHoursInput(Number(e.target.value) || 6)}
-                className="w-full px-3.5 py-2.5 rounded-md bg-[#030B1B] border border-[#1B4B8A] text-sm font-mono text-white tabular-nums focus:outline-none focus:border-[#38D4FF]"
+                className="w-full px-3.5 py-2 rounded-lg sys-input text-sm font-mono tabular-nums"
               />
             </div>
           </div>
@@ -282,12 +281,13 @@ export function SettingsView() {
           <div className="flex items-center gap-3">
             <button
               type="submit"
-              className="px-5 py-2.5 rounded-md sys-btn-primary text-xs font-extrabold cursor-pointer"
+              className="px-4 py-2 rounded-lg sys-btn-primary text-xs font-semibold cursor-pointer"
             >
               {copy.common.save}
             </button>
             {savedNotice && (
-              <span className="text-xs font-semibold text-[#4ADE80]">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#4ADE80]">
+                <Check className="w-3.5 h-3.5" />
                 {copy.settings.savedNote}
               </span>
             )}
@@ -295,9 +295,9 @@ export function SettingsView() {
         </form>
       </section>
 
-      {/* World Atmosphere Selector (3 Otherworldly Realms) */}
-      <section className="sys-panel rounded-xs p-6 space-y-4">
-        <h3 className="text-base font-bold text-[#F4FBFF]">{copy.realms.label}</h3>
+      {/* World Atmosphere Selector */}
+      <section className="sys-panel rounded-xl p-6 space-y-4">
+        <h3 className="text-sm font-semibold text-[#F1F5F9]">{copy.realms.label}</h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           {(['abyssal', 'ember', 'void'] as RealmTheme[]).map((realmId) => {
             const active = player.realm === realmId;
@@ -306,26 +306,26 @@ export function SettingsView() {
                 key={realmId}
                 type="button"
                 onClick={() => setRealm(realmId)}
-                className={`group relative overflow-hidden rounded-xs border text-start transition-all cursor-pointer ${
+                className={`group relative overflow-hidden rounded-lg border text-start transition-all cursor-pointer ${
                   active
-                    ? 'border-[#C6F4FF] shadow-[0_0_22px_-4px_rgba(56,212,255,0.7)]'
-                    : 'border-[#9BE7FF]/25 hover:border-[#9BE7FF]/60'
+                    ? 'border-[#38BDF8] ring-1 ring-[#38BDF8]/40'
+                    : 'border-white/10 hover:border-white/25'
                 }`}
               >
-                <div className="aspect-video w-full overflow-hidden bg-[#020712]">
+                <div className="aspect-video w-full overflow-hidden bg-[#090B10]">
                   <img
                     src={REALM_BACKDROPS[realmId].src}
                     alt={copy.realms[realmId]}
                     referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover opacity-85 group-hover:scale-105 transition-transform duration-500"
+                    className="w-full h-full object-cover opacity-80 group-hover:scale-105 transition-transform duration-500"
                   />
                 </div>
-                <div className="absolute inset-0 bg-gradient-to-t from-[#01050E]/92 via-[#01050E]/25 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#090B10]/95 via-[#090B10]/30 to-transparent" />
                 <div className="absolute bottom-2.5 inset-x-3 flex items-center justify-between gap-2">
-                  <span className="text-xs font-extrabold text-[#F4FBFF] sys-text-glow-soft">
+                  <span className="text-xs font-semibold text-[#F1F5F9]">
                     {copy.realms[realmId]}
                   </span>
-                  {active && <Check className="w-4 h-4 text-[#67FF9A] shrink-0" />}
+                  {active && <Check className="w-4 h-4 text-[#38BDF8] shrink-0" />}
                 </div>
               </button>
             );
@@ -334,20 +334,20 @@ export function SettingsView() {
       </section>
 
       {/* Preferences: Language, Sound & Random Daily System Challenges */}
-      <section className="sys-panel rounded-xs p-6 divide-y divide-[#9BE7FF]/20">
+      <section className="sys-panel rounded-xl p-6 divide-y divide-white/[0.07]">
         <div className="pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <Globe className="w-4 h-4 text-[#38D4FF] shrink-0" />
-            <span className="text-sm font-semibold text-[#E8FAFF]">
+            <Globe className="w-4 h-4 text-[#38BDF8] shrink-0" />
+            <span className="text-sm font-medium text-[#E2E8F0]">
               {copy.settings.languageLabel}
             </span>
           </div>
-          <div className="inline-flex p-1 rounded-md bg-[#030B1B] border border-[#143668] self-start">
+          <div className="inline-flex p-0.5 rounded-lg bg-[#0B0E15] border border-white/10 self-start">
             <button
               type="button"
               onClick={() => setLanguage('ar')}
-              className={`px-3.5 py-1.5 rounded-sm text-xs font-bold transition-colors cursor-pointer ${
-                lang === 'ar' ? 'sys-btn-primary' : 'text-[#7EA8D6] hover:text-white'
+              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                lang === 'ar' ? 'bg-[#38BDF8]/20 text-[#38BDF8]' : 'text-[#94A3B8] hover:text-white'
               }`}
             >
               العربية
@@ -355,8 +355,8 @@ export function SettingsView() {
             <button
               type="button"
               onClick={() => setLanguage('en')}
-              className={`px-3.5 py-1.5 rounded-sm text-xs font-bold transition-colors cursor-pointer ${
-                lang === 'en' ? 'sys-btn-primary' : 'text-[#7EA8D6] hover:text-white'
+              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                lang === 'en' ? 'bg-[#38BDF8]/20 text-[#38BDF8]' : 'text-[#94A3B8] hover:text-white'
               }`}
             >
               English
@@ -367,19 +367,19 @@ export function SettingsView() {
         <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             {player.soundEnabled ? (
-              <Volume2 className="w-4 h-4 text-[#38D4FF] shrink-0" />
+              <Volume2 className="w-4 h-4 text-[#38BDF8] shrink-0" />
             ) : (
-              <VolumeX className="w-4 h-4 text-[#567AA5] shrink-0" />
+              <VolumeX className="w-4 h-4 text-[#64748B] shrink-0" />
             )}
-            <span className="text-sm font-semibold text-[#E8FAFF]">{copy.settings.soundLabel}</span>
+            <span className="text-sm font-medium text-[#E2E8F0]">{copy.settings.soundLabel}</span>
           </div>
           <button
             type="button"
             onClick={toggleSound}
-            className={`px-4 py-2 rounded-md text-xs font-bold border transition-colors self-start cursor-pointer ${
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors self-start cursor-pointer ${
               player.soundEnabled
-                ? 'bg-[#00A3FF]/20 border-[#38D4FF] text-[#E8FAFF]'
-                : 'bg-[#030B1B] border-[#18437C] text-[#7EA8D6]'
+                ? 'bg-[#38BDF8]/15 border-[#38BDF8]/40 text-[#7DD3FC]'
+                : 'bg-[#0B0E15] border-white/10 text-[#94A3B8] hover:text-white'
             }`}
           >
             {player.soundEnabled ? copy.settings.soundOn : copy.settings.soundOff}
@@ -390,20 +390,20 @@ export function SettingsView() {
           <div className="flex items-center gap-3">
             <BellRing
               className={`w-4 h-4 shrink-0 ${
-                player.systemChallengesEnabled ? 'text-[#38D4FF]' : 'text-[#567AA5]'
+                player.systemChallengesEnabled ? 'text-[#38BDF8]' : 'text-[#64748B]'
               }`}
             />
-            <span className="text-sm font-semibold text-[#E8FAFF]">
+            <span className="text-sm font-medium text-[#E2E8F0]">
               {copy.settings.challengesLabel}
             </span>
           </div>
           <button
             type="button"
             onClick={toggleSystemChallenges}
-            className={`px-4 py-2 rounded-md text-xs font-bold border transition-colors self-start cursor-pointer whitespace-nowrap ${
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors self-start cursor-pointer whitespace-nowrap ${
               player.systemChallengesEnabled
-                ? 'bg-[#00A3FF]/20 border-[#38D4FF] text-[#E8FAFF]'
-                : 'bg-[#030B1B] border-[#18437C] text-[#7EA8D6]'
+                ? 'bg-[#38BDF8]/15 border-[#38BDF8]/40 text-[#7DD3FC]'
+                : 'bg-[#0B0E15] border-white/10 text-[#94A3B8] hover:text-white'
             }`}
           >
             {player.systemChallengesEnabled
@@ -413,18 +413,115 @@ export function SettingsView() {
         </div>
       </section>
 
+      {/* Reminders, Notifications & Static PWA Install */}
+      <section className="sys-panel rounded-xl p-6 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold text-[#F1F5F9]">
+            {copy.notificationsSettings.cardTitle}
+          </h3>
+          <span className="inline-flex items-center gap-1.5 text-xs text-[#94A3B8]">
+            <HardDrive className="w-3.5 h-3.5 text-[#38BDF8]" />
+            <span>{copy.notificationsSettings.storageBadge}</span>
+          </span>
+        </div>
+
+        <div className="divide-y divide-white/[0.07]">
+          <div className="pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2.5">
+                <Bell
+                  className={`w-4 h-4 shrink-0 ${
+                    player.notificationsEnabled ? 'text-[#38BDF8]' : 'text-[#64748B]'
+                  }`}
+                />
+                <span className="text-sm font-medium text-[#E2E8F0]">
+                  {copy.notificationsSettings.browserNotifLabel}
+                </span>
+              </div>
+              {notifPermission === 'denied' && (
+                <p className="text-xs text-[#FB7185] ps-6">
+                  {copy.notificationsSettings.notifDenied}
+                </p>
+              )}
+              {player.notificationsEnabled && notifPermission === 'granted' && (
+                <p className="text-xs text-[#4ADE80] ps-6">
+                  {copy.notificationsSettings.notifGranted}
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                void handleToggleBrowserNotifications();
+              }}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors self-start cursor-pointer whitespace-nowrap ${
+                player.notificationsEnabled
+                  ? 'bg-[#38BDF8]/15 border-[#38BDF8]/40 text-[#7DD3FC]'
+                  : 'bg-[#0B0E15] border-white/10 text-[#94A3B8] hover:text-white'
+              }`}
+            >
+              {player.notificationsEnabled
+                ? copy.settings.challengesOn
+                : copy.notificationsSettings.enableNotifBtn}
+            </button>
+          </div>
+
+          <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-2.5">
+              <Clock className="w-4 h-4 text-[#38BDF8] shrink-0" />
+              <span className="text-sm font-medium text-[#E2E8F0]">
+                {copy.notificationsSettings.leadTimeLabel}
+              </span>
+            </div>
+            <div className="inline-flex p-0.5 rounded-lg bg-[#0B0E15] border border-white/10 self-start">
+              {LEAD_TIME_OPTIONS.map((mins) => {
+                const selected = player.reminderLeadMinutes === mins;
+                return (
+                  <button
+                    key={mins}
+                    type="button"
+                    onClick={() => updatePlayerSettings({ reminderLeadMinutes: mins })}
+                    className={`px-2.5 py-1 rounded-md text-xs font-mono tabular-nums font-medium transition-colors cursor-pointer ${
+                      selected
+                        ? 'bg-[#38BDF8]/20 text-[#38BDF8]'
+                        : 'text-[#94A3B8] hover:text-white'
+                    }`}
+                  >
+                    {mins} {copy.common.minutes}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="pt-4 flex items-center gap-3 flex-wrap">
+            <button
+              type="button"
+              onClick={handleTestAlarm}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-medium text-[#E2E8F0] transition-colors cursor-pointer"
+            >
+              <BellRing className="w-3.5 h-3.5 text-[#38BDF8]" />
+              <span>{copy.notificationsSettings.testAlarmBtn}</span>
+            </button>
+            <PWAInstallButton lang={lang} alwaysShowGuide />
+          </div>
+        </div>
+      </section>
+
       {/* Local Backup Export / Import */}
-      <section className="sys-panel rounded-lg p-6 space-y-4">
-        <h3 className="text-base font-bold text-[#E8FAFF]">{copy.settings.backupCard}</h3>
-        <p className="text-sm text-[#8CC2E8] leading-relaxed">{copy.settings.backupDesc}</p>
+      <section className="sys-panel rounded-xl p-6 space-y-4">
+        <div className="space-y-1">
+          <h3 className="text-sm font-semibold text-[#F1F5F9]">{copy.settings.backupCard}</h3>
+          <p className="text-xs text-[#94A3B8] leading-relaxed">{copy.settings.backupDesc}</p>
+        </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
           <button
             type="button"
             onClick={handleExport}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xs bg-[#051B3B] hover:bg-[#082957] border border-[#2B78C9] text-xs font-semibold text-white transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#38BDF8]/15 hover:bg-[#38BDF8]/25 border border-[#38BDF8]/35 text-xs font-semibold text-[#E0F2FE] transition-colors cursor-pointer whitespace-nowrap"
           >
-            <Download className="w-4 h-4 text-[#38D4FF]" />
+            <Download className="w-3.5 h-3.5 text-[#38BDF8]" />
             <span>{copy.settings.exportBtn}</span>
           </button>
 
@@ -432,9 +529,9 @@ export function SettingsView() {
             <button
               type="button"
               onClick={handleShareBackup}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xs border border-[#2B78C9]/80 bg-[#041530]/80 hover:bg-[#082957] text-xs font-semibold text-[#D6F2FF] hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-medium text-[#E2E8F0] transition-colors cursor-pointer whitespace-nowrap"
             >
-              <Share2 className="w-4 h-4 text-[#5CE1FF]" />
+              <Share2 className="w-3.5 h-3.5 text-[#38BDF8]" />
               <span>{copy.settings.shareBackupBtn}</span>
             </button>
           )}
@@ -442,12 +539,12 @@ export function SettingsView() {
           <button
             type="button"
             onClick={() => handleCopyBackup(false)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xs border border-[#1B4B8A] hover:bg-[#071D3F] text-xs font-semibold text-[#C6E8FF] hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-medium text-[#CBD5E1] hover:text-white transition-colors cursor-pointer whitespace-nowrap"
           >
             {copiedNotice ? (
-              <Check className="w-4 h-4 text-[#4ADE80]" />
+              <Check className="w-3.5 h-3.5 text-[#4ADE80]" />
             ) : (
-              <Copy className="w-4 h-4 text-[#38D4FF]" />
+              <Copy className="w-3.5 h-3.5 text-[#94A3B8]" />
             )}
             <span>{copy.settings.copyBackupBtn}</span>
           </button>
@@ -455,18 +552,18 @@ export function SettingsView() {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md border border-[#1B4B8A] hover:bg-[#071D3F] text-xs font-semibold text-[#C6E8FF] hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-medium text-[#CBD5E1] hover:text-white transition-colors cursor-pointer whitespace-nowrap"
           >
-            <Upload className="w-4 h-4" />
+            <Upload className="w-3.5 h-3.5 text-[#94A3B8]" />
             <span>{copy.settings.importBtn}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setShowPasteBox((v) => !v)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md border border-[#1B4B8A] hover:bg-[#071D3F] text-xs font-semibold text-[#C6E8FF] hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-medium text-[#CBD5E1] hover:text-white transition-colors cursor-pointer whitespace-nowrap"
           >
-            <ClipboardPaste className="w-4 h-4" />
+            <ClipboardPaste className="w-3.5 h-3.5 text-[#94A3B8]" />
             <span>{copy.settings.pasteToggleBtn}</span>
           </button>
 
@@ -486,14 +583,14 @@ export function SettingsView() {
               value={pasteText}
               onChange={(e) => setPasteText(e.target.value)}
               placeholder={copy.settings.pastePlaceholder}
-              className="w-full px-3.5 py-2.5 rounded-md bg-[#030B1B] border border-[#1B4B8A] text-xs font-mono text-white placeholder-[#4E79A8] focus:outline-none focus:border-[#38D4FF] resize-y"
+              className="w-full px-3.5 py-2.5 rounded-lg sys-input text-xs font-mono resize-y"
             />
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleApplyPaste}
                 disabled={!pasteText.trim()}
-                className="px-4 py-2 rounded-md sys-btn-primary disabled:opacity-50 text-xs font-extrabold cursor-pointer"
+                className="px-4 py-2 rounded-lg sys-btn-primary disabled:opacity-50 text-xs font-semibold cursor-pointer"
               >
                 {copy.settings.applyPasteBtn}
               </button>
@@ -503,7 +600,7 @@ export function SettingsView() {
                   setShowPasteBox(false);
                   setPasteText('');
                 }}
-                className="px-4 py-2 rounded-md border border-[#1B4B8A] text-xs font-semibold text-[#C6E8FF] hover:text-white transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-lg border border-white/10 text-xs font-medium text-[#94A3B8] hover:text-white transition-colors cursor-pointer"
               >
                 {copy.common.cancel}
               </button>
@@ -513,7 +610,7 @@ export function SettingsView() {
 
         {importStatus && (
           <p
-            className={`text-xs font-semibold ${
+            className={`text-xs font-medium ${
               importStatus.ok ? 'text-[#4ADE80]' : 'text-[#FB7185]'
             }`}
           >
@@ -523,15 +620,15 @@ export function SettingsView() {
       </section>
 
       {/* Danger Zone */}
-      <section className="sys-panel rounded-lg p-6 space-y-4 border-[#F43F5E]/35">
-        <h3 className="text-base font-bold text-[#FDA4AF]">{copy.settings.dangerZone}</h3>
+      <section className="sys-panel rounded-xl p-6 space-y-4 border-[#F43F5E]/30">
+        <h3 className="text-sm font-semibold text-[#FDA4AF]">{copy.settings.dangerZone}</h3>
         {!confirmingReset ? (
           <button
             type="button"
             onClick={() => setConfirmingReset(true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-[#2A101B] hover:bg-[#3A1625] border border-[#F43F5E]/45 text-xs font-bold text-[#FECDD3] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#F43F5E]/10 hover:bg-[#F43F5E]/20 border border-[#F43F5E]/35 text-xs font-semibold text-[#FECDD3] transition-colors cursor-pointer"
           >
-            <RotateCcw className="w-4 h-4" />
+            <RotateCcw className="w-3.5 h-3.5" />
             <span>{copy.settings.resetBtn}</span>
           </button>
         ) : (
@@ -542,14 +639,14 @@ export function SettingsView() {
                 setConfirmingReset(false);
                 resetAllData();
               }}
-              className="px-4 py-2.5 rounded-md bg-[#E11D48] hover:bg-[#BE123C] text-xs font-bold text-white transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-lg bg-[#E11D48] hover:bg-[#BE123C] text-xs font-semibold text-white transition-colors cursor-pointer"
             >
               {copy.settings.resetConfirm}
             </button>
             <button
               type="button"
               onClick={() => setConfirmingReset(false)}
-              className="px-4 py-2.5 rounded-md border border-[#1B4B8A] text-xs font-semibold text-[#C6E8FF] hover:text-white transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-lg border border-white/10 text-xs font-medium text-[#94A3B8] hover:text-white transition-colors cursor-pointer"
             >
               {copy.common.cancel}
             </button>

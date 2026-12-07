@@ -76,7 +76,7 @@ const KEYBOARD_MASH_PATTERNS = [
 function normalizeArabic(text: string): string {
   return text
     .toLowerCase()
-    .replace(/[\u064B-\u065F\u0670]/g, '') // strip Arabic diacritics
+    .replace(/[\u064B-\u065F\u0670]/g, '')
     .replace(/[أإآ]/g, 'ا')
     .replace(/ة/g, 'ه')
     .replace(/ى/g, 'ي')
@@ -86,7 +86,6 @@ function normalizeArabic(text: string): string {
 }
 
 function hasExcessiveCharRepeat(text: string): boolean {
-  // Reject 4+ identical consecutive characters like "ههههه" or "aaaaa" or "1111"
   return /(.)\1{3,}/u.test(text);
 }
 
@@ -107,7 +106,6 @@ function isLowDiversityText(normalized: string): boolean {
   const lettersOnly = normalized.replace(/[^\p{L}]/gu, '');
   if (lettersOnly.length < 12) return true;
   const uniqueChars = new Set(Array.from(lettersOnly));
-  // Real Arabic/English sentences have diverse characters; random mash like "اباباباباباب" does not
   return uniqueChars.size < 6;
 }
 
@@ -116,48 +114,48 @@ export function buildLocalVerificationPrompt(quest: Quest, lang: Language): Loca
     physical: {
       ar: {
         question: `صف بإيجاز التمارين أو النشاط البدني الذي أديته في مهمة «${quest.title}»، وكم استغرق منك فعليًا، وما أصعب جزء تجاوزته؟`,
-        hint: 'التحقق المحلي يتطلب تفاصيل فعلية (مثل أسماء التمارين أو عدد المجموعات أو الشعور الجسدي)، ويرفض العبارات القصيرة أو العشوائية.',
+        hint: 'اذكر تفاصيل فعلية (التمارين، المجموعات/التكرارات، أو أصعب لحظة تجاوزتها) لتوثيق الإنجاز وكسب بونص إضافي.',
         evaluationFocus: 'تفاصيل التمرين الفعلية والالتزام الجسدي',
       },
       en: {
         question: `Briefly describe the exercises or physical effort you completed for "${quest.title}", how long it took, and the toughest part you pushed through.`,
-        hint: 'Local verification requires concrete execution details (exercises, sets/reps, or effort) and rejects vague or random text.',
+        hint: 'Include concrete specifics (exercises, sets/reps, or effort) to pass verification and unlock bonus XP.',
         evaluationFocus: 'Concrete physical execution details',
       },
     },
     academic: {
       ar: {
         question: `ما أهم فكرة أو معلومة محددة تعلمتها أو راجعتها أثناء إنجاز «${quest.title}»؟ اكتبها بأسلوبك الخاص.`,
-        hint: 'اذكر مفهومًا واحدًا على الأقل أو خلاصة عملية مما درسته، وليس مجرد كلمة «تم» أو «درست».',
+        hint: 'اكتب مفهومًا محددًا أو خلاصة عملية مما درسته — الإجابات التفصيلية الصادقة تمنحك نقاط بونص إضافية.',
         evaluationFocus: 'ملخص فكرة محددة تم تعلمها',
       },
       en: {
         question: `What is one specific concept, insight, or takeaway you learned or reviewed while completing "${quest.title}"? Write it in your own words.`,
-        hint: 'State at least one concrete idea or summary from your study session—vague or random entries will be rejected.',
+        hint: 'Summarize at least one concrete idea from your session — detailed reflections earn bonus XP.',
         evaluationFocus: 'Concrete concept or takeaway learned',
       },
     },
     skills: {
       ar: {
         question: `ما الخطوة العملية الملموسة التي أنجزتها أو طبّقتها في مهمة «${quest.title}»، وما النتيجة التي وصلت إليها؟`,
-        hint: 'صف الجزء الذي نفّذته فعليًا أو المشكلة التي حللتها بجملة واضحة ومحددة.',
+        hint: 'صف الجزء الذي نفّذته فعليًا أو المشكلة التي حللتها بوضوح لتوثيق إنجازك.',
         evaluationFocus: 'خطوة تطبيقية ملموسة ونتيجتها',
       },
       en: {
         question: `What concrete step did you build, practice, or solve for "${quest.title}", and what outcome did you reach?`,
-        hint: 'Describe the specific part you executed or problem you solved—short filler or random characters will not pass.',
+        hint: 'Describe the exact step executed or problem solved to pass verification and earn mastery bonus.',
         evaluationFocus: 'Concrete practical output or step solved',
       },
     },
     discipline: {
       ar: {
         question: `كيف التزمت بمهمة «${quest.title}» اليوم، وما العائق أو التشتت الذي تغلبت عليه لإتمامها؟`,
-        hint: 'اكتب وصفًا صادقًا لكيفية التنفيذ والظرف الذي التزمت فيه لإثبات الإنجاز.',
+        hint: 'اكتب وصفًا صادقًا لكيفية التنفيذ والعائق الذي تجاوزته لإثبات الانضباط.',
         evaluationFocus: 'دليل واضح على الالتزام وتجاوز العوائق',
       },
       en: {
         question: `How did you follow through on "${quest.title}" today, and what friction or distraction did you overcome?`,
-        hint: 'Write an honest, concrete note on how you completed it—generic or random text will be rejected.',
+        hint: 'Share an honest, specific note on how you followed through to log your completion.',
         evaluationFocus: 'Clear evidence of follow-through and discipline',
       },
     },
@@ -216,7 +214,7 @@ export function evaluateLocalVerificationAnswer(params: {
       passed: false,
       score: 30,
       bonusPercent: 0,
-      verdictTitle: lang === 'ar' ? 'رفض التحقق المحلي' : 'Local Verification Rejected',
+      verdictTitle: lang === 'ar' ? 'رفض التحقق المحلي' : 'Verification Rejected',
       feedback:
         lang === 'ar'
           ? 'الإجابة قصيرة جدًا أو عشوائية أو خالية من التفاصيل الفعلية. اكتب جملة واضحة من 4 كلمات حقيقية على الأقل تصف فيها ما أنجزته بالضبط.'
@@ -224,14 +222,32 @@ export function evaluateLocalVerificationAnswer(params: {
     };
   }
 
+  // Dynamic local reflection scoring so static/offline mode feels deeply rewarding
+  const hasSpecificNumbers = /\d/.test(trimmed);
+  let score = 74;
+  if (uniqueWords >= 8) score += 6;
+  if (uniqueWords >= 14) score += 6;
+  if (trimmed.length >= 90) score += 5;
+  if (hasSpecificNumbers) score += 5;
+  score = Math.min(96, score);
+
+  const bonusPercent = score >= 96 ? 25 : score >= 90 ? 20 : score >= 80 ? 10 : 0;
+
   return {
     passed: true,
-    score: 75,
-    bonusPercent: 0,
-    verdictTitle: lang === 'ar' ? 'تم التوثيق المحلي بنجاح' : 'Local Verification Passed',
+    score,
+    bonusPercent,
+    verdictTitle:
+      score >= 90
+        ? lang === 'ar'
+          ? 'توثيق متقن — تم الاعتماد'
+          : 'Exemplary Log — Verified'
+        : lang === 'ar'
+          ? 'تم التحقق واعتماد الإنجاز'
+          : 'Completion Verified',
     feedback:
       lang === 'ar'
-        ? `تم قبول توثيق إنجازك محليًا (${actualMinutes} دقيقة) ومنحك نقاط XP الأساسية للمهمة. عند توفر مفتاح Gemini API يعود التقييم الذكي مع البونص الإضافي تلقائيًا.`
-        : `Your completion log (${actualMinutes} min) passed local verification and awarded the base mission XP. AI grading and bonus XP will resume automatically once a valid Gemini API key is configured.`,
+        ? `تم توثيق إنجازك محليًا (${actualMinutes} دقيقة) بتفاصيل واضحة، واعتماد نقاط الخبرة والذهب على جهازك مباشرةً.`
+        : `Your completion log (${actualMinutes} min) passed verification locally and awarded your XP and Gold directly on-device.`,
   };
 }

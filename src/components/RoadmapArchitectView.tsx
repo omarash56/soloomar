@@ -1,22 +1,26 @@
 import React, { useState } from 'react';
 import {
-  AlertTriangle,
   CalendarPlus,
   Check,
   CheckCircle2,
   Clock,
   Compass,
+  Cpu,
   Loader2,
   Sparkles,
   Trash2,
 } from 'lucide-react';
 import { useSystem } from '../context/SystemContext';
 import { getCopy } from '../lib/i18n';
+import { generateLocalRoadmap } from '../lib/localRoadmapGenerator';
 import { ATTRIBUTE_META, DIFFICULTY_XP } from '../lib/progression';
 import type { AttributeKey, DifficultyKey, PriorityKey, SavedRoadmap } from '../types/system';
 
 const ATTRIBUTES: AttributeKey[] = ['academic', 'physical', 'skills', 'discipline'];
 const DAILY_MINUTE_PRESETS = [15, 30, 45, 60, 90, 120];
+
+// Remembers if a server AI backend is unavailable (e.g., static hosting / Vercel static / offline)
+let roadmapApiAvailable: boolean | null = null;
 
 function normalizeNumericInput(raw: string): string {
   return raw
@@ -49,7 +53,7 @@ export function RoadmapArchitectView() {
   const [dailyMinutesInput, setDailyMinutesInput] = useState('60');
 
   const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [engineNote, setEngineNote] = useState<string | null>(null);
   const [activeRoadmapId, setActiveRoadmapId] = useState<string | null>(
     state.roadmaps[0]?.id ?? null
   );
@@ -58,6 +62,19 @@ export function RoadmapArchitectView() {
 
   const activeRoadmap: SavedRoadmap | null =
     state.roadmaps.find((r) => r.id === activeRoadmapId) ?? state.roadmaps[0] ?? null;
+
+  const commitRoadmap = (newRoadmap: SavedRoadmap) => {
+    saveRoadmap(newRoadmap);
+    setActiveRoadmapId(newRoadmap.id);
+
+    const initialSelection: Record<string, boolean> = {};
+    newRoadmap.phases[0]?.quests.forEach((q) => {
+      initialSelection[q.id] = true;
+    });
+    setSelectedDraftIds(initialSelection);
+    setGoal('');
+    setContextNotes('');
+  };
 
   const handleGenerate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -69,105 +86,111 @@ export function RoadmapArchitectView() {
     setDailyMinutesInput(String(dailyMinutes));
 
     setLoading(true);
-    setErrorMsg(null);
+    setEngineNote(null);
+
+    const cleanGoal = goal.trim();
+    const cleanNotes = contextNotes.trim();
+
     try {
-      const res = await fetch('/api/roadmap/generate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          goal: goal.trim(),
-          contextNotes: contextNotes.trim(),
-          timeframeWeeks,
-          dailyMinutes,
-          category,
-          lang,
-        }),
-      });
-      const rawText = await res.text();
-      let data: Record<string, unknown> = {};
-      if (rawText) {
+      // Attempt server AI endpoint only if online and not previously detected as static-only
+      if (typeof navigator !== 'undefined' && navigator.onLine && roadmapApiAvailable !== false) {
+        const controller = new AbortController();
+        const timeoutId = window.setTimeout(() => controller.abort(), 5000);
         try {
-          data = JSON.parse(rawText) as Record<string, unknown>;
+          const res = await fetch('/api/roadmap/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
+            body: JSON.stringify({
+              goal: cleanGoal,
+              contextNotes: cleanNotes,
+              timeframeWeeks,
+              dailyMinutes,
+              category,
+              lang,
+            }),
+          });
+          window.clearTimeout(timeoutId);
+
+          const contentType = res.headers.get('content-type') || '';
+          if (res.ok && contentType.includes('application/json')) {
+            const data = (await res.json()) as Record<string, unknown>;
+            if (Array.isArray(data.phases) && data.phases.length > 0) {
+              roadmapApiAvailable = true;
+              const roadmapId = `rm-${Date.now()}`;
+              const phases = data.phases.map(
+                (
+                  p: {
+                    phaseLabel: string;
+                    phaseTitle: string;
+                    objective: string;
+                    quests: Array<{
+                      title: string;
+                      description: string;
+                      category: AttributeKey;
+                      difficulty: DifficultyKey;
+                      priority: PriorityKey;
+                      durationMinutes: number;
+                      dayOffset: number;
+                    }>;
+                  },
+                  pIdx: number
+                ) => ({
+                  phaseLabel: p.phaseLabel,
+                  phaseTitle: p.phaseTitle,
+                  objective: p.objective,
+                  quests: (p.quests || []).map((q, qIdx) => ({
+                    id: `${roadmapId}-p${pIdx}-q${qIdx}`,
+                    title: q.title,
+                    description: q.description,
+                    category: q.category,
+                    difficulty: q.difficulty,
+                    priority: q.priority,
+                    durationMinutes: q.durationMinutes,
+                    dayOffset: q.dayOffset,
+                  })),
+                })
+              );
+
+              commitRoadmap({
+                id: roadmapId,
+                goal: cleanGoal,
+                roadmapTitle:
+                  (typeof data.roadmapTitle === 'string' && data.roadmapTitle) || cleanGoal,
+                summary: typeof data.summary === 'string' ? data.summary : '',
+                category,
+                timeframeWeeks,
+                dailyMinutes,
+                phases,
+                createdAt: new Date().toISOString(),
+              });
+              return;
+            }
+          } else {
+            roadmapApiAvailable = false;
+          }
         } catch {
-          throw new Error(
-            lang === 'ar'
-              ? 'تعذر قراءة رد الخادم. تأكد من اتصالك بالإنترنت أو أعد المحاولة بعد لحظات.'
-              : 'Could not parse server response. Check your connection and try again.'
-          );
+          window.clearTimeout(timeoutId);
+          roadmapApiAvailable = false;
         }
       }
-      if (!res.ok) {
-        throw new Error(
-          (typeof data.error === 'string' && data.error) ||
-            (lang === 'ar'
-              ? 'تعذر توليد خارطة الطريق حاليًا.'
-              : 'Failed to generate roadmap.')
-        );
-      }
 
-      const roadmapId = `rm-${Date.now()}`;
-      const phases = Array.isArray(data.phases)
-        ? data.phases.map(
-            (
-              p: {
-                phaseLabel: string;
-                phaseTitle: string;
-                objective: string;
-                quests: Array<{
-                  title: string;
-                  description: string;
-                  category: AttributeKey;
-                  difficulty: DifficultyKey;
-                  priority: PriorityKey;
-                  durationMinutes: number;
-                  dayOffset: number;
-                }>;
-              },
-              pIdx: number
-            ) => ({
-              phaseLabel: p.phaseLabel,
-              phaseTitle: p.phaseTitle,
-              objective: p.objective,
-              quests: (p.quests || []).map((q, qIdx) => ({
-                id: `${roadmapId}-p${pIdx}-q${qIdx}`,
-                title: q.title,
-                description: q.description,
-                category: q.category,
-                difficulty: q.difficulty,
-                priority: q.priority,
-                durationMinutes: q.durationMinutes,
-                dayOffset: q.dayOffset,
-              })),
-            })
-          )
-        : [];
-
-      const newRoadmap: SavedRoadmap = {
-        id: roadmapId,
-        goal: goal.trim(),
-        roadmapTitle:
-          (typeof data.roadmapTitle === 'string' && data.roadmapTitle) || goal.trim(),
-        summary: typeof data.summary === 'string' ? data.summary : '',
+      // Seamless 100% client-side static roadmap generation
+      const localRoadmap = generateLocalRoadmap({
+        goal: cleanGoal,
+        contextNotes: cleanNotes,
         category,
         timeframeWeeks,
         dailyMinutes,
-        phases,
-        createdAt: new Date().toISOString(),
-      };
-
-      saveRoadmap(newRoadmap);
-      setActiveRoadmapId(newRoadmap.id);
-
-      // Pre-select first phase quests for quick 1-click deployment
-      const initialSelection: Record<string, boolean> = {};
-      phases[0]?.quests.forEach((q: { id: string }) => {
-        initialSelection[q.id] = true;
+        lang,
       });
-      setSelectedDraftIds(initialSelection);
-      setGoal('');
-      setContextNotes('');
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unexpected network error.');
+      commitRoadmap(localRoadmap);
+      setEngineNote(
+        lang === 'ar'
+          ? 'تم توليد خارطة الطريق محليًا على جهازك فورًا بدون الحاجة لخادم.'
+          : 'Roadmap generated instantly on-device — works 100% locally as a static app.'
+      );
+      window.setTimeout(() => setEngineNote(null), 4500);
     } finally {
       setLoading(false);
     }
@@ -208,19 +231,19 @@ export function RoadmapArchitectView() {
     <div className="space-y-6">
       {/* Header */}
       <div className="space-y-1">
-        <h2 className="text-2xl font-extrabold text-[#F4FBFF] sys-text-glow">
+        <h2 className="text-2xl font-bold text-[#F8FAFC] tracking-tight">
           {copy.roadmap.title}
         </h2>
-        <p className="text-sm text-[#8CC2E8] max-w-3xl leading-relaxed">
+        <p className="text-sm text-[#94A3B8] max-w-3xl leading-relaxed">
           {copy.roadmap.subtitle}
         </p>
       </div>
 
       {/* Architect Generator Form */}
-      <section className="sys-panel rounded-xs p-6">
+      <section className="sys-panel rounded-lg p-6">
         <form onSubmit={handleGenerate} className="space-y-5">
           <div className="space-y-2">
-            <label htmlFor="rm-goal" className="block text-sm font-bold text-[#E8FAFF]">
+            <label htmlFor="rm-goal" className="block text-xs font-semibold text-[#CBD5E1]">
               {copy.roadmap.goalLabel}
             </label>
             <input
@@ -231,20 +254,20 @@ export function RoadmapArchitectView() {
               value={goal}
               onChange={(e) => setGoal(e.target.value)}
               placeholder={copy.roadmap.goalPlaceholder}
-              className="w-full px-4 py-3 rounded-xs bg-[#030B1B]/90 border border-[#1B4B8A] text-sm text-white placeholder-[#4E79A8] focus:outline-none focus:border-[#5CE1FF]"
+              className="sys-input w-full px-3.5 py-2.5 rounded-md text-sm"
             />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="space-y-1.5">
-              <label htmlFor="rm-cat" className="block text-xs font-semibold text-[#C6E8FF]">
+              <label htmlFor="rm-cat" className="block text-xs font-semibold text-[#CBD5E1]">
                 {copy.roadmap.categoryLabel}
               </label>
               <select
                 id="rm-cat"
                 value={category}
                 onChange={(e) => setCategory(e.target.value as AttributeKey)}
-                className="w-full px-3.5 py-2.5 rounded-xs bg-[#030B1B]/90 border border-[#1B4B8A] text-sm text-white focus:outline-none focus:border-[#5CE1FF]"
+                className="sys-input w-full px-3 py-2.5 rounded-md text-sm"
               >
                 {ATTRIBUTES.map((a) => (
                   <option key={a} value={a}>
@@ -255,7 +278,7 @@ export function RoadmapArchitectView() {
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="rm-weeks" className="block text-xs font-semibold text-[#C6E8FF]">
+              <label htmlFor="rm-weeks" className="block text-xs font-semibold text-[#CBD5E1]">
                 {copy.roadmap.weeksLabel}
               </label>
               <input
@@ -267,12 +290,12 @@ export function RoadmapArchitectView() {
                 onChange={(e) => setTimeframeWeeksInput(normalizeNumericInput(e.target.value))}
                 onBlur={() => setTimeframeWeeksInput(String(clampWeeks(timeframeWeeksInput)))}
                 placeholder="4"
-                className="w-full px-3.5 py-2.5 rounded-xs bg-[#030B1B]/90 border border-[#1B4B8A] text-sm font-mono text-white tabular-nums focus:outline-none focus:border-[#5CE1FF]"
+                className="sys-input w-full px-3 py-2.5 rounded-md text-sm font-mono tabular-nums"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="rm-mins" className="block text-xs font-semibold text-[#C6E8FF]">
+              <label htmlFor="rm-mins" className="block text-xs font-semibold text-[#CBD5E1]">
                 {copy.roadmap.dailyMinutesLabel}
               </label>
               <input
@@ -284,7 +307,7 @@ export function RoadmapArchitectView() {
                 onChange={(e) => setDailyMinutesInput(normalizeNumericInput(e.target.value))}
                 onBlur={() => setDailyMinutesInput(String(clampDailyMinutes(dailyMinutesInput)))}
                 placeholder="60"
-                className="w-full px-3.5 py-2.5 rounded-xs bg-[#030B1B]/90 border border-[#1B4B8A] text-sm font-mono text-white tabular-nums focus:outline-none focus:border-[#5CE1FF]"
+                className="sys-input w-full px-3 py-2.5 rounded-md text-sm font-mono tabular-nums"
               />
               <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
                 {DAILY_MINUTE_PRESETS.map((preset) => {
@@ -294,10 +317,10 @@ export function RoadmapArchitectView() {
                       key={preset}
                       type="button"
                       onClick={() => setDailyMinutesInput(String(preset))}
-                      className={`px-2 py-0.5 rounded-xs border text-[11px] font-mono tabular-nums transition-colors cursor-pointer ${
+                      className={`px-2 py-0.5 rounded-md border text-[11px] font-mono tabular-nums transition-colors cursor-pointer ${
                         active
-                          ? 'bg-[#00A3FF]/25 border-[#5CE1FF] text-[#F4FBFF]'
-                          : 'bg-[#030B1B]/70 border-[#1B4B8A]/80 text-[#8AB3D8] hover:text-white hover:border-[#5CE1FF]/60'
+                          ? 'bg-[#38BDF8]/18 border-[#38BDF8]/60 text-[#F8FAFC]'
+                          : 'bg-white/[0.02] border-white/10 text-[#94A3B8] hover:text-white hover:border-white/20'
                       }`}
                     >
                       {preset}
@@ -309,7 +332,7 @@ export function RoadmapArchitectView() {
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="rm-notes" className="block text-xs font-semibold text-[#C6E8FF]">
+            <label htmlFor="rm-notes" className="block text-xs font-semibold text-[#CBD5E1]">
               {copy.roadmap.notesLabel}
             </label>
             <textarea
@@ -319,22 +342,24 @@ export function RoadmapArchitectView() {
               value={contextNotes}
               onChange={(e) => setContextNotes(e.target.value)}
               placeholder={copy.roadmap.notesPlaceholder}
-              className="w-full px-4 py-2.5 rounded-xs bg-[#030B1B]/90 border border-[#1B4B8A] text-sm text-white placeholder-[#4E79A8] focus:outline-none focus:border-[#5CE1FF] resize-y"
+              className="sys-input w-full px-3.5 py-2.5 rounded-md text-sm resize-y"
             />
           </div>
 
-          {errorMsg && (
-            <div className="p-3.5 rounded-xs bg-[#2A101B] border border-[#F43F5E]/50 flex items-center gap-2.5 text-sm text-[#FECDD3]">
-              <AlertTriangle className="w-4 h-4 text-[#F43F5E] shrink-0" />
-              <span>{errorMsg}</span>
-            </div>
-          )}
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <span className="inline-flex items-center gap-1.5 text-xs text-[#64748B]">
+              <Cpu className="w-3.5 h-3.5 text-[#38BDF8]" />
+              <span>
+                {lang === 'ar'
+                  ? 'يعمل محليًا فورًا حتى بدون إنترنت أو خادم'
+                  : 'Works locally & offline with zero backend required'}
+              </span>
+            </span>
 
-          <div className="flex items-center justify-end">
             <button
               type="submit"
               disabled={loading || goal.trim().length < 4}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xs sys-btn-primary disabled:opacity-50 text-xs font-extrabold whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-md sys-btn-primary disabled:opacity-45 text-xs font-semibold whitespace-nowrap cursor-pointer"
             >
               {loading ? (
                 <>
@@ -352,8 +377,15 @@ export function RoadmapArchitectView() {
         </form>
       </section>
 
+      {engineNote && (
+        <div className="px-4 py-3 rounded-lg bg-[#0F1E2E]/90 border border-[#38BDF8]/30 text-xs font-medium text-[#BAE6FD] flex items-center gap-2">
+          <Cpu className="w-4 h-4 text-[#38BDF8] shrink-0" />
+          <span>{engineNote}</span>
+        </div>
+      )}
+
       {deployBanner && (
-        <div className="p-4 rounded-xs bg-[#041F1B] border border-[#4ADE80]/55 text-sm font-semibold text-[#86EFAC] flex items-center gap-2.5">
+        <div className="px-4 py-3 rounded-lg bg-[#07221B] border border-[#22C55E]/40 text-xs font-medium text-[#86EFAC] flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-[#4ADE80] shrink-0" />
           <span>{deployBanner}</span>
         </div>
@@ -362,23 +394,23 @@ export function RoadmapArchitectView() {
       {/* Saved Roadmaps Split */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Saved Roadmaps Sidebar List */}
-        <section className="lg:col-span-4 sys-panel rounded-xs p-5 space-y-4">
-          <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#9BE7FF]/20">
-            <h3 className="text-sm font-extrabold text-[#F4FBFF] flex items-center gap-2">
-              <Compass className="w-4 h-4 text-[#5CE1FF]" />
+        <section className="lg:col-span-4 sys-panel rounded-lg p-5 space-y-4">
+          <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/8">
+            <h3 className="text-sm font-semibold text-[#F8FAFC] flex items-center gap-2">
+              <Compass className="w-4 h-4 text-[#38BDF8]" />
               <span>{copy.roadmap.savedTitle}</span>
             </h3>
-            <span className="font-mono text-xs text-[#7EA8D6] tabular-nums">
+            <span className="font-mono text-xs text-[#64748B] tabular-nums">
               {state.roadmaps.length}
             </span>
           </div>
 
           {state.roadmaps.length === 0 ? (
-            <p className="text-xs text-[#8AB3D8] leading-relaxed py-4">
+            <p className="text-xs text-[#94A3B8] leading-relaxed py-4">
               {copy.roadmap.emptySaved}
             </p>
           ) : (
-            <div className="divide-y divide-[#9BE7FF]/15">
+            <div className="divide-y divide-white/6">
               {state.roadmaps.map((rm) => {
                 const isSelected = activeRoadmap?.id === rm.id;
                 const totalQ = rm.phases.reduce((acc, p) => acc + p.quests.length, 0);
@@ -389,8 +421,8 @@ export function RoadmapArchitectView() {
                 return (
                   <div
                     key={rm.id}
-                    className={`py-3.5 first:pt-1 last:pb-1 flex items-start justify-between gap-3 ${
-                      isSelected ? 'opacity-100' : 'opacity-80 hover:opacity-100'
+                    className={`py-3 first:pt-1 last:pb-1 flex items-start justify-between gap-3 ${
+                      isSelected ? 'opacity-100' : 'opacity-75 hover:opacity-100'
                     }`}
                   >
                     <button
@@ -402,13 +434,13 @@ export function RoadmapArchitectView() {
                       className="text-start flex-1 min-w-0 space-y-1 cursor-pointer"
                     >
                       <p
-                        className={`text-sm font-bold truncate ${
-                          isSelected ? 'text-[#5CE1FF] sys-text-glow-soft' : 'text-[#E8FAFF]'
+                        className={`text-sm font-semibold truncate ${
+                          isSelected ? 'text-[#38BDF8]' : 'text-[#E2E8F0]'
                         }`}
                       >
                         {rm.roadmapTitle}
                       </p>
-                      <div className="flex items-center gap-2 text-[11px] text-[#7EA8D6] font-mono tabular-nums">
+                      <div className="flex items-center gap-2 text-[11px] text-[#64748B] font-mono tabular-nums">
                         <span style={{ color: ATTRIBUTE_META[rm.category].color }}>
                           {copy.attributes[rm.category]}
                         </span>
@@ -425,7 +457,7 @@ export function RoadmapArchitectView() {
                       type="button"
                       onClick={() => deleteRoadmap(rm.id)}
                       aria-label={copy.common.delete}
-                      className="p-1.5 rounded-xs text-[#7EA8D6] hover:text-[#FB7185] transition-colors shrink-0 cursor-pointer"
+                      className="p-1.5 rounded-md text-[#64748B] hover:text-[#FB7185] hover:bg-white/5 transition-colors shrink-0 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -437,23 +469,23 @@ export function RoadmapArchitectView() {
         </section>
 
         {/* Active Roadmap Details & Phase Deployment */}
-        <section className="lg:col-span-8 sys-panel rounded-xs p-6 space-y-6">
+        <section className="lg:col-span-8 sys-panel rounded-lg p-6 space-y-6">
           {!activeRoadmap ? (
             <div className="py-12 text-center space-y-2">
-              <Compass className="w-8 h-8 text-[#5CE1FF]/60 mx-auto" />
-              <p className="text-sm text-[#8CC2E8] max-w-md mx-auto leading-relaxed">
+              <Compass className="w-8 h-8 text-[#38BDF8]/50 mx-auto" />
+              <p className="text-sm text-[#94A3B8] max-w-md mx-auto leading-relaxed">
                 {copy.roadmap.emptySaved}
               </p>
             </div>
           ) : (
             <>
-              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b border-[#9BE7FF]/20">
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b border-white/8">
                 <div className="space-y-1.5 min-w-0">
-                  <h3 className="text-xl font-extrabold text-[#F4FBFF] sys-text-glow-soft">
+                  <h3 className="text-lg font-bold text-[#F8FAFC]">
                     {activeRoadmap.roadmapTitle}
                   </h3>
                   {activeRoadmap.summary && (
-                    <p className="text-sm text-[#9BC6E8] leading-relaxed">
+                    <p className="text-sm text-[#94A3B8] leading-relaxed">
                       {activeRoadmap.summary}
                     </p>
                   )}
@@ -463,7 +495,7 @@ export function RoadmapArchitectView() {
                   <button
                     type="button"
                     onClick={() => handleSelectAllAvailable(activeRoadmap)}
-                    className="px-3.5 py-2 rounded-xs border border-[#9BE7FF]/35 text-xs font-semibold text-[#C6E8FF] hover:text-white hover:border-[#5CE1FF] transition-colors whitespace-nowrap cursor-pointer"
+                    className="px-3 py-1.5 rounded-md border border-white/12 text-xs font-medium text-[#CBD5E1] hover:text-white hover:bg-white/5 transition-colors whitespace-nowrap cursor-pointer"
                   >
                     {copy.roadmap.selectAll}
                   </button>
@@ -471,9 +503,9 @@ export function RoadmapArchitectView() {
                     type="button"
                     disabled={selectedIdsForActive.length === 0}
                     onClick={() => handleDeployIds(activeRoadmap.id, selectedIdsForActive)}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xs sys-btn-primary disabled:opacity-40 text-xs font-extrabold whitespace-nowrap cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md sys-btn-primary disabled:opacity-40 text-xs font-semibold whitespace-nowrap cursor-pointer"
                   >
-                    <CalendarPlus className="w-4 h-4" />
+                    <CalendarPlus className="w-3.5 h-3.5" />
                     <span>
                       {copy.roadmap.deploySelectedBtn} ({selectedIdsForActive.length})
                     </span>
@@ -481,25 +513,28 @@ export function RoadmapArchitectView() {
                 </div>
               </div>
 
-              <div className="space-y-6">
+              <div className="space-y-5">
                 {activeRoadmap.phases.map((phase, idx) => {
                   const undeployedInPhase = phase.quests
                     .filter((q) => !q.deployedQuestId)
                     .map((q) => q.id);
 
                   return (
-                    <div key={`${activeRoadmap.id}-ph-${idx}`} className="sys-status-box p-5 space-y-4">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#9BE7FF]/18">
+                    <div
+                      key={`${activeRoadmap.id}-ph-${idx}`}
+                      className="rounded-lg border border-white/8 bg-white/[0.02] p-5 space-y-4"
+                    >
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/6">
                         <div className="space-y-1">
-                          <div className="flex items-center gap-2 text-xs font-mono text-[#5CE1FF]">
+                          <div className="flex items-center gap-2 text-xs font-mono text-[#38BDF8]">
                             <span>{phase.phaseLabel}</span>
                             <span aria-hidden="true">·</span>
-                            <span className="font-sans text-sm font-extrabold text-[#F4FBFF]">
+                            <span className="font-sans text-sm font-bold text-[#F8FAFC]">
                               {phase.phaseTitle}
                             </span>
                           </div>
                           {phase.objective && (
-                            <p className="text-xs text-[#9BC6E8] leading-relaxed">
+                            <p className="text-xs text-[#94A3B8] leading-relaxed">
                               {phase.objective}
                             </p>
                           )}
@@ -509,15 +544,15 @@ export function RoadmapArchitectView() {
                           <button
                             type="button"
                             onClick={() => handleDeployIds(activeRoadmap.id, undeployedInPhase)}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xs bg-[#061C3B]/85 hover:bg-[#0B2E5E] border border-[#5CE1FF]/45 text-xs font-bold text-[#DCF6FF] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white/[0.04] hover:bg-white/[0.08] border border-white/12 text-xs font-medium text-[#E2E8F0] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                           >
-                            <CalendarPlus className="w-3.5 h-3.5 text-[#5CE1FF]" />
+                            <CalendarPlus className="w-3.5 h-3.5 text-[#38BDF8]" />
                             <span>{copy.roadmap.deployAllBtn}</span>
                           </button>
                         )}
                       </div>
 
-                      <div className="divide-y divide-[#9BE7FF]/15">
+                      <div className="divide-y divide-white/6">
                         {phase.quests.map((draft) => {
                           const isDeployed = Boolean(draft.deployedQuestId);
                           const isChecked = Boolean(selectedDraftIds[draft.id]);
@@ -526,7 +561,7 @@ export function RoadmapArchitectView() {
                           return (
                             <div
                               key={draft.id}
-                              className="py-3.5 first:pt-0 last:pb-0 flex items-start justify-between gap-4"
+                              className="py-3 first:pt-0 last:pb-0 flex items-start justify-between gap-4"
                             >
                               <button
                                 type="button"
@@ -535,12 +570,12 @@ export function RoadmapArchitectView() {
                                 className="flex items-start gap-3 text-start flex-1 min-w-0 cursor-pointer disabled:cursor-default"
                               >
                                 <span
-                                  className={`mt-0.5 w-4 h-4 border flex items-center justify-center shrink-0 transition-colors ${
+                                  className={`mt-0.5 w-4 h-4 rounded-xs border flex items-center justify-center shrink-0 transition-colors ${
                                     isDeployed
-                                      ? 'border-[#67FF9A] bg-[#67FF9A]/20 text-[#67FF9A]'
+                                      ? 'border-[#4ADE80] bg-[#4ADE80]/20 text-[#4ADE80]'
                                       : isChecked
-                                        ? 'border-[#5CE1FF] bg-[#5CE1FF] text-[#020A18]'
-                                        : 'border-[#9BE7FF]/55 bg-[#020A18]/80'
+                                        ? 'border-[#38BDF8] bg-[#38BDF8] text-[#090B10]'
+                                        : 'border-white/25 bg-transparent'
                                   }`}
                                 >
                                   {(isDeployed || isChecked) && <Check className="w-3 h-3" />}
@@ -548,23 +583,23 @@ export function RoadmapArchitectView() {
 
                                 <div className="min-w-0 space-y-1">
                                   <p
-                                    className={`text-sm font-bold ${
-                                      isDeployed ? 'text-[#7EA8D6]' : 'text-[#F4FBFF]'
+                                    className={`text-sm font-semibold ${
+                                      isDeployed ? 'text-[#64748B]' : 'text-[#F1F5F9]'
                                     }`}
                                   >
                                     {draft.title}
                                   </p>
                                   {draft.description && (
-                                    <p className="text-xs text-[#8AB3D8] leading-relaxed">
+                                    <p className="text-xs text-[#94A3B8] leading-relaxed">
                                       {draft.description}
                                     </p>
                                   )}
-                                  <div className="flex items-center gap-2 text-xs text-[#7EA8D6] flex-wrap tabular-nums">
-                                    <span style={{ color: attrColor }} className="font-semibold">
+                                  <div className="flex items-center gap-2 text-xs text-[#64748B] flex-wrap tabular-nums">
+                                    <span style={{ color: attrColor }} className="font-medium">
                                       {copy.attributes[draft.category]}
                                     </span>
                                     <span aria-hidden="true">·</span>
-                                    <span className="font-mono text-[#5CE1FF]">
+                                    <span className="font-mono text-[#38BDF8]">
                                       +{DIFFICULTY_XP[draft.difficulty] ?? 60} XP
                                     </span>
                                     <span aria-hidden="true">·</span>
@@ -581,7 +616,7 @@ export function RoadmapArchitectView() {
                               </button>
 
                               {isDeployed && (
-                                <span className="text-xs font-bold text-[#67FF9A] whitespace-nowrap shrink-0">
+                                <span className="text-xs font-semibold text-[#4ADE80] whitespace-nowrap shrink-0">
                                   {copy.roadmap.deployedBadge}
                                 </span>
                               )}
