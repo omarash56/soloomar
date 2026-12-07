@@ -12,10 +12,23 @@ const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
 
+const DEFAULT_GEMINI_MODEL = (process.env.GEMINI_MODEL || '').trim() || 'gemini-4-hydrogen';
+
+function resolveGeminiApiKey(): string | null {
+  const candidates = [process.env.GEMINI_API_KEY, process.env.API_KEY];
+  for (const raw of candidates) {
+    if (typeof raw !== 'string') continue;
+    const trimmed = raw.trim().replace(/^["']|["']$/g, '');
+    if (!trimmed || trimmed === 'MY_GEMINI_API_KEY') continue;
+    return trimmed;
+  }
+  return null;
+}
+
 function getGeminiClient(): GoogleGenAI {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = resolveGeminiApiKey();
   if (!apiKey) {
-    throw new Error('GEMINI_API_KEY is not configured on the server.');
+    throw new Error('GEMINI_KEY_MISSING: GEMINI_API_KEY is not configured on the server.');
   }
   return new GoogleGenAI({
     apiKey,
@@ -32,20 +45,45 @@ function sanitizeText(value: unknown, maxLen: number): string {
   return value.trim().slice(0, maxLen);
 }
 
-function mapGeminiError(err: unknown, lang: 'ar' | 'en'): { status: number; message: string } {
+function mapGeminiError(
+  err: unknown,
+  lang: 'ar' | 'en'
+): { status: number; code: string; message: string } {
   const raw = err instanceof Error ? err.message : String(err);
-  if (raw.includes('GEMINI_API_KEY') || raw.includes('API_KEY_INVALID') || raw.includes('PERMISSION_DENIED')) {
+  if (raw.includes('GEMINI_KEY_MISSING') || raw.includes('GEMINI_API_KEY is not configured')) {
     return {
       status: 503,
+      code: 'GEMINI_KEY_MISSING',
       message:
         lang === 'ar'
-          ? 'مفتاح Gemini API غير مهيأ أو غير صالح. يرجى التحقق منه في إعدادات الأسرار (Settings > Secrets).'
-          : 'Gemini API key is missing or invalid. Please check it in Settings > Secrets.',
+          ? 'مفتاح Gemini API غير موجود في إعدادات النسخة المنشورة (Settings > Secrets). التقييم الذكي غير متاح حاليًا.'
+          : 'Gemini API key is missing in the deployed environment (Settings > Secrets). AI evaluation is currently unavailable.',
+    };
+  }
+  if (raw.includes('API_KEY_INVALID') || raw.includes('API key not valid')) {
+    return {
+      status: 503,
+      code: 'GEMINI_KEY_INVALID',
+      message:
+        lang === 'ar'
+          ? 'مفتاح Gemini API المضاف في بيئة النشر غير صالح. يرجى تحديثه في Settings > Secrets ثم إعادة النشر.'
+          : 'The configured Gemini API key is invalid. Please update it in Settings > Secrets and redeploy.',
+    };
+  }
+  if (raw.includes('PERMISSION_DENIED') || raw.includes('403')) {
+    return {
+      status: 503,
+      code: 'GEMINI_PERMISSION_DENIED',
+      message:
+        lang === 'ar'
+          ? 'مفتاح Gemini API الحالي لا يملك صلاحية الوصول إلى الموديل المطلوب. تحقق من صلاحيات المفتاح في Settings > Secrets.'
+          : 'The configured Gemini API key lacks permission for this model. Please check key permissions in Settings > Secrets.',
     };
   }
   if (raw.includes('RESOURCE_EXHAUSTED') || raw.includes('429')) {
     return {
       status: 429,
+      code: 'GEMINI_RATE_LIMITED',
       message:
         lang === 'ar'
           ? 'تم تجاوز حد الطلبات المؤقت للنظام. حاول مرة أخرى بعد قليل.'
@@ -54,10 +92,11 @@ function mapGeminiError(err: unknown, lang: 'ar' | 'en'): { status: number; mess
   }
   return {
     status: 502,
+    code: 'GEMINI_UPSTREAM_ERROR',
     message:
       lang === 'ar'
-        ? 'تعذر الاتصال بمحرك التقييم حاليًا. يرجى إعادة المحاولة.'
-        : 'Unable to reach the verification engine right now. Please retry.',
+        ? 'تعذر الاتصال بمحرك التقييم الذكي حاليًا. يرجى إعادة المحاولة أو استخدام التحقق المحلي.'
+        : 'Unable to reach the AI verification engine right now. Please retry or use local verification.',
   };
 }
 
@@ -67,7 +106,12 @@ async function startServer() {
   app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
   app.get('/api/health', (_req: Request, res: Response) => {
-    res.json({ ok: true });
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      ok: true,
+      geminiConfigured: Boolean(resolveGeminiApiKey()),
+      mode: IS_PROD ? 'production' : 'development',
+    });
   });
 
   // Reliable HTTP attachment export endpoint (avoids blob: URL failures in mobile/iframe browsers)
@@ -137,7 +181,7 @@ Question rules:
           : `Mission Title: ${title}\nDetails: ${description || 'None provided'}\nCategory: ${category}\nDifficulty: ${difficulty}\n\nGenerate the open-ended verification question now.`;
 
       const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
+        model: DEFAULT_GEMINI_MODEL,
         contents: prompt,
         config: {
           systemInstruction,
@@ -175,7 +219,7 @@ Question rules:
     } catch (err) {
       console.error('[/api/trial/question] error:', err);
       const mapped = mapGeminiError(err, lang);
-      res.status(mapped.status).json({ error: mapped.message });
+      res.status(mapped.status).json({ error: mapped.message, code: mapped.code });
     }
   });
 
@@ -242,7 +286,7 @@ Evaluate the player's open-ended answer fairly yet firmly:
           : `Mission: ${title}\nDetails: ${description || 'None'}\nCategory: ${category}\nVerification Question: ${question}\nEvaluation Focus: ${evaluationFocus || 'Honesty and concrete specifics'}\nPlayer Answer: """${answer}"""\n\nEvaluate the answer and issue the System verdict.`;
 
       const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
+        model: DEFAULT_GEMINI_MODEL,
         contents: prompt,
         config: {
           systemInstruction,
@@ -312,7 +356,7 @@ Evaluate the player's open-ended answer fairly yet firmly:
     } catch (err) {
       console.error('[/api/trial/evaluate] error:', err);
       const mapped = mapGeminiError(err, lang);
-      res.status(mapped.status).json({ error: mapped.message });
+      res.status(mapped.status).json({ error: mapped.message, code: mapped.code });
     }
   });
 
@@ -369,7 +413,7 @@ Rules:
           : `Major Goal: ${goal}\nPrimary Attribute: ${primaryCategory}\nTimeframe: ${timeframeWeeks} weeks\nDaily Time Budget: ${dailyMinutes} minutes\nCurrent Level / Notes: ${contextNotes || 'None provided'}\n\nArchitect the roadmap now.`;
 
       const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
+        model: DEFAULT_GEMINI_MODEL,
         contents: prompt,
         config: {
           systemInstruction,
@@ -476,7 +520,7 @@ Rules:
     } catch (err) {
       console.error('[/api/roadmap/generate] error:', err);
       const mapped = mapGeminiError(err, lang);
-      res.status(mapped.status).json({ error: mapped.message });
+      res.status(mapped.status).json({ error: mapped.message, code: mapped.code });
     }
   });
 

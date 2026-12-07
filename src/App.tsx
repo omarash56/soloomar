@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { SystemProvider, useSystem } from './context/SystemContext';
 import { getCopy } from './lib/i18n';
-import { getLocalDateKey, getRankTier, getXpRequiredForLevel } from './lib/progression';
+import { getLocalDateKey, getRankTier, getXpRequiredForLevel, MAX_LEVEL } from './lib/progression';
 import { playSystemSound } from './lib/sound';
 import { DAILY_SYSTEM_CHALLENGE_LIMIT } from './lib/systemChallenges';
 import type { NavSection, Quest, RealmTheme } from './types/system';
@@ -114,8 +114,9 @@ function SystemShell() {
   const todayKey = getLocalDateKey();
   const todayCompleted = activityByDate[todayKey]?.questsCompleted ?? 0;
   const rankTier = getRankTier(player.rank);
+  const isMaxLevel = player.level >= MAX_LEVEL;
   const reqXp = getXpRequiredForLevel(player.level);
-  const xpPct = Math.min(100, Math.round((player.currentXp / reqXp) * 100));
+  const xpPct = isMaxLevel ? 100 : Math.min(100, Math.round((player.currentXp / reqXp) * 100));
   const issuedChallengesCount = todayChallengeLog.issuedTemplateIds.length;
 
   const openCreateQuest = (dateKey?: string) => {
@@ -164,7 +165,8 @@ function SystemShell() {
           <div className="min-w-0">
             <p className="text-sm font-bold text-[#F4FBFF] truncate">{player.name}</p>
             <p className="text-xs font-mono text-[#8AB3D8] tabular-nums">
-              {copy.common.lvShort} {player.level} · {player.currentXp}/{reqXp} XP
+              {copy.common.lvShort} {player.level}/{MAX_LEVEL} ·{' '}
+              {isMaxLevel ? 'MAX' : `${player.currentXp}/${reqXp} XP`}
             </p>
             <p className="text-xs font-mono text-[#FBBF24] tabular-nums mt-0.5 flex items-center gap-1">
               <Coins className="w-3 h-3 shrink-0" />
@@ -338,7 +340,7 @@ function SystemShell() {
             </span>
             <span aria-hidden="true">·</span>
             <span style={{ color: rankTier.color }} className="font-extrabold">
-              {player.rank} · {copy.common.lvShort} {player.level}
+              {player.rank} · {copy.common.lvShort} {player.level}/{MAX_LEVEL}
             </span>
           </div>
 

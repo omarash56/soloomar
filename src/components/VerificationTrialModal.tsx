@@ -8,10 +8,15 @@ import {
   Loader2,
   RefreshCw,
   Send,
+  ShieldCheck,
   X,
 } from 'lucide-react';
 import { useSystem } from '../context/SystemContext';
 import { getCopy } from '../lib/i18n';
+import {
+  buildLocalVerificationPrompt,
+  evaluateLocalVerificationAnswer,
+} from '../lib/localVerification';
 import { ATTRIBUTE_META, buildFallbackQuestTitle, xpToGold } from '../lib/progression';
 import { playSystemSound } from '../lib/sound';
 import type { Quest, TrialRecord } from '../types/system';
@@ -38,21 +43,54 @@ interface EvaluationPayload {
   earnedTitleEn: string;
 }
 
+async function parseJsonSafe(res: Response, lang: 'ar' | 'en'): Promise<Record<string, unknown>> {
+  const rawText = await res.text();
+  if (!rawText) return {};
+  try {
+    return JSON.parse(rawText) as Record<string, unknown>;
+  } catch {
+    throw new Error(
+      lang === 'ar'
+        ? 'تعذر الاتصال بخادم التقييم الذكي حاليًا (استجابة غير متوقعة). يمكنك إعادة المحاولة أو استخدام التحقق المحلي.'
+        : 'Unable to reach the AI evaluation server right now (unexpected response). You can retry or continue with local verification.'
+    );
+  }
+}
+
 export function VerificationTrialModal({ quest, onClose }: VerificationTrialModalProps) {
   const { state, completeQuestWithTrial } = useSystem();
   const lang = state.player.language;
   const copy = getCopy(lang);
 
+  const [verificationMode, setVerificationMode] = useState<'ai' | 'local'>('ai');
+  const [aiUnavailableReason, setAiUnavailableReason] = useState<string | null>(null);
   const [loadingQuestion, setLoadingQuestion] = useState(false);
   const [questionData, setQuestionData] = useState<QuestionPayload | null>(null);
   const [answer, setAnswer] = useState('');
+  const [actualMinutes, setActualMinutes] = useState<string>('20');
+  const [confirmedExecution, setConfirmedExecution] = useState(false);
   const [evaluating, setEvaluating] = useState(false);
   const [evaluation, setEvaluation] = useState<EvaluationPayload | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [saveToVault, setSaveToVault] = useState(true);
 
+  const activateLocalVerification = useCallback(
+    (targetQuest: Quest, reason?: string) => {
+      setVerificationMode('local');
+      if (reason) {
+        setAiUnavailableReason(reason);
+      }
+      setErrorMsg(null);
+      setEvaluation(null);
+      setQuestionData(buildLocalVerificationPrompt(targetQuest, lang));
+    },
+    [lang]
+  );
+
   const fetchQuestion = useCallback(
     async (targetQuest: Quest) => {
+      setVerificationMode('ai');
+      setAiUnavailableReason(null);
       setLoadingQuestion(true);
       setErrorMsg(null);
       setEvaluation(null);
@@ -68,17 +106,28 @@ export function VerificationTrialModal({ quest, onClose }: VerificationTrialModa
             lang,
           }),
         });
-        const data = await res.json();
+        const data = await parseJsonSafe(res, lang);
         if (!res.ok) {
-          throw new Error(data.error || 'Failed to generate verification question.');
+          throw new Error(
+            (typeof data.error === 'string' && data.error) ||
+              (lang === 'ar'
+                ? 'تعذر إنشاء سؤال التحقق الذكي حاليًا.'
+                : 'Failed to generate verification question.')
+          );
         }
         setQuestionData({
-          question: data.question,
-          hint: data.hint,
-          evaluationFocus: data.evaluationFocus,
+          question: String(data.question ?? ''),
+          hint: String(data.hint ?? ''),
+          evaluationFocus: String(data.evaluationFocus ?? ''),
         });
       } catch (err) {
-        setErrorMsg(err instanceof Error ? err.message : 'Unexpected network error.');
+        const msg =
+          err instanceof Error
+            ? err.message
+            : lang === 'ar'
+              ? 'تعذر الاتصال بالشبكة حاليًا.'
+              : 'Unexpected network error.';
+        setErrorMsg(msg);
       } finally {
         setLoadingQuestion(false);
       }
@@ -88,7 +137,11 @@ export function VerificationTrialModal({ quest, onClose }: VerificationTrialModa
 
   useEffect(() => {
     if (!quest) return;
+    setVerificationMode('ai');
+    setAiUnavailableReason(null);
     setAnswer('');
+    setActualMinutes(String(Math.max(1, quest.durationMinutes || 20)));
+    setConfirmedExecution(false);
     setEvaluation(null);
     setQuestionData(null);
     setSaveToVault(quest.category === 'academic' || quest.category === 'skills');
@@ -100,6 +153,28 @@ export function VerificationTrialModal({ quest, onClose }: VerificationTrialModa
   const handleEvaluate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!questionData || evaluating) return;
+
+    if (verificationMode === 'local') {
+      setErrorMsg(null);
+      const localResult = evaluateLocalVerificationAnswer({
+        answer,
+        confirmedExecution,
+        actualMinutes: Number(actualMinutes),
+        lang,
+      });
+      const fallback = buildFallbackQuestTitle(quest.title, quest.category, localResult.score);
+      const result: EvaluationPayload = {
+        ...localResult,
+        earnedTitleAr: localResult.passed ? fallback.nameAr : '',
+        earnedTitleEn: localResult.passed ? fallback.nameEn : '',
+      };
+      setEvaluation(result);
+      if (!result.passed) {
+        playSystemSound('fail', state.player.soundEnabled);
+      }
+      return;
+    }
+
     if (answer.trim().length < 4) {
       setErrorMsg(copy.trial.minCharsHint);
       return;
@@ -122,9 +197,12 @@ export function VerificationTrialModal({ quest, onClose }: VerificationTrialModa
           lang,
         }),
       });
-      const data = await res.json();
+      const data = await parseJsonSafe(res, lang);
       if (!res.ok) {
-        throw new Error(data.error || 'Failed to evaluate answer.');
+        throw new Error(
+          (typeof data.error === 'string' && data.error) ||
+            (lang === 'ar' ? 'تعذر تقييم الإجابة حاليًا.' : 'Failed to evaluate answer.')
+        );
       }
       const safeScore = Number(data.score) || 0;
       const fallback = buildFallbackQuestTitle(quest.title, quest.category, safeScore);
@@ -132,8 +210,8 @@ export function VerificationTrialModal({ quest, onClose }: VerificationTrialModa
         passed: Boolean(data.passed),
         score: safeScore,
         bonusPercent: Number(data.bonusPercent) || 0,
-        verdictTitle: data.verdictTitle,
-        feedback: data.feedback,
+        verdictTitle: String(data.verdictTitle ?? ''),
+        feedback: String(data.feedback ?? ''),
         earnedTitleAr: (typeof data.earnedTitleAr === 'string' && data.earnedTitleAr.trim()) || fallback.nameAr,
         earnedTitleEn: (typeof data.earnedTitleEn === 'string' && data.earnedTitleEn.trim()) || fallback.nameEn,
       };
@@ -142,7 +220,13 @@ export function VerificationTrialModal({ quest, onClose }: VerificationTrialModa
         playSystemSound('fail', state.player.soundEnabled);
       }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unexpected network error.');
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : lang === 'ar'
+            ? 'تعذر الاتصال بالشبكة حاليًا.'
+            : 'Unexpected network error.'
+      );
     } finally {
       setEvaluating(false);
     }
@@ -223,31 +307,76 @@ export function VerificationTrialModal({ quest, onClose }: VerificationTrialModa
 
           {/* Error Alert */}
           {errorMsg && !loadingQuestion && (
-            <div className="p-4 rounded-md bg-[#2A101B] border border-[#F43F5E]/50 flex items-start justify-between gap-4">
+            <div className="p-4 rounded-md bg-[#2A101B] border border-[#F43F5E]/50 space-y-3">
               <div className="flex items-start gap-3 text-sm text-[#FECDD3]">
                 <AlertTriangle className="w-4 h-4 text-[#F43F5E] shrink-0 mt-0.5" />
-                <span>{errorMsg}</span>
+                <span className="leading-relaxed">{errorMsg}</span>
               </div>
-              {!questionData && (
+              <div className="flex items-center justify-end gap-2.5 flex-wrap">
+                {!questionData && (
+                  <button
+                    type="button"
+                    onClick={() => fetchQuestion(quest)}
+                    className="px-3 py-1.5 rounded-md bg-[#F43F5E]/20 hover:bg-[#F43F5E]/30 text-xs font-semibold text-white whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    {copy.common.retry}
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={() => fetchQuestion(quest)}
-                  className="px-3 py-1.5 rounded-md bg-[#F43F5E]/20 hover:bg-[#F43F5E]/30 text-xs font-semibold text-white whitespace-nowrap shrink-0 cursor-pointer"
+                  onClick={() => activateLocalVerification(quest, errorMsg)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#051B3B] hover:bg-[#082957] border border-[#38D4FF]/60 text-xs font-bold text-[#E8FAFF] whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  {copy.common.retry}
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#38D4FF]" />
+                  <span>
+                    {lang === 'ar'
+                      ? 'المتابعة بالتحقق المحلي (بدون AI)'
+                      : 'Continue with Local Verification (No AI)'}
+                  </span>
                 </button>
-              )}
+              </div>
             </div>
           )}
 
           {/* Question + Answer Form */}
           {!loadingQuestion && questionData && (
             <div className="space-y-5">
+              {/* Transparent notice when using local verification mode */}
+              {verificationMode === 'local' && (
+                <div className="p-3.5 rounded-md bg-[#041530] border border-[#1E5499] flex items-center justify-between gap-3 flex-wrap text-xs text-[#9CCAF0]">
+                  <div className="flex items-start gap-2 min-w-0 flex-1">
+                    <ShieldCheck className="w-4 h-4 text-[#38D4FF] shrink-0 mt-0.5" />
+                    <span className="leading-relaxed">
+                      {lang === 'ar'
+                        ? 'وضع التحقق الموضوعي المحلي (التقييم الذكي بـ Gemini غير متاح حاليًا). يمنح نقاط XP الأساسية فقط بعد توثيق فعلي.'
+                        : 'Local objective verification mode (Gemini AI evaluation is currently unavailable). Awards base XP only after genuine documentation.'}
+                      {aiUnavailableReason ? ` — ${aiUnavailableReason}` : ''}
+                    </span>
+                  </div>
+                  {!evaluation?.passed && (
+                    <button
+                      type="button"
+                      onClick={() => fetchQuestion(quest)}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#5CE1FF] hover:text-white whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      <span>{lang === 'ar' ? 'إعادة تجربة AI' : 'Retry AI'}</span>
+                    </button>
+                  )}
+                </div>
+              )}
+
               {/* System Question Block */}
               <div className="p-5 rounded-md bg-[#030D20] border border-[#1E5499] space-y-2.5">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-xs font-bold text-[#38D4FF]">{copy.trial.questionLabel}</span>
-                  {!evaluation?.passed && (
+                  <span className="text-xs font-bold text-[#38D4FF]">
+                    {verificationMode === 'local'
+                      ? lang === 'ar'
+                        ? 'سؤال التحقق المحلي'
+                        : 'Local Verification Prompt'
+                      : copy.trial.questionLabel}
+                  </span>
+                  {verificationMode === 'ai' && !evaluation?.passed && (
                     <button
                       type="button"
                       onClick={() => fetchQuestion(quest)}
@@ -283,8 +412,53 @@ export function VerificationTrialModal({ quest, onClose }: VerificationTrialModa
                       placeholder={copy.trial.answerPlaceholder}
                       className="w-full px-4 py-3 rounded-md bg-[#030B1B] border border-[#1B4B8A] text-white placeholder-[#4E79A8] focus:outline-none focus:border-[#38D4FF] transition-colors resize-y leading-relaxed"
                     />
-                    <p className="text-xs text-[#7EA8D6]">{copy.trial.minCharsHint}</p>
+                    <p className="text-xs text-[#7EA8D6]">
+                      {verificationMode === 'local'
+                        ? lang === 'ar'
+                          ? 'اكتب وصفًا حقيقيًا من 4 كلمات واضحة على الأقل (20 حرفًا+) — يتم رفض النص العشوائي أو القصير.'
+                          : 'Write at least 4 distinct real words (20+ characters) describing what you did — random or short filler is rejected.'
+                        : copy.trial.minCharsHint}
+                    </p>
                   </div>
+
+                  {/* Objective execution details required in local verification mode */}
+                  {verificationMode === 'local' && (
+                    <div className="p-4 rounded-md bg-[#030B1B] border border-[#1B4B8A] space-y-3">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <label
+                          htmlFor="local-actual-minutes"
+                          className="text-xs font-semibold text-[#C6E8FF]"
+                        >
+                          {lang === 'ar'
+                            ? 'المدة الفعلية التي استغرقتها في الإنجاز (بالدقائق):'
+                            : 'Actual time spent completing this mission (minutes):'}
+                        </label>
+                        <input
+                          id="local-actual-minutes"
+                          type="number"
+                          min={1}
+                          max={600}
+                          value={actualMinutes}
+                          onChange={(e) => setActualMinutes(e.target.value)}
+                          className="w-28 px-3 py-1.5 rounded-md bg-[#020816] border border-[#1E5499] text-sm font-mono text-white tabular-nums focus:outline-none focus:border-[#38D4FF]"
+                        />
+                      </div>
+
+                      <label className="flex items-start gap-2.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={confirmedExecution}
+                          onChange={(e) => setConfirmedExecution(e.target.checked)}
+                          className="mt-0.5 accent-[#38D4FF] cursor-pointer"
+                        />
+                        <span className="text-xs text-[#C6E8FF] leading-relaxed">
+                          {lang === 'ar'
+                            ? 'أؤكد بصدق أنني أنجزت هذه المهمة فعليًا وأن التفاصيل المكتوبة أعلاه حقيقية.'
+                            : 'I honestly confirm that I completed this mission and the details written above are real.'}
+                        </span>
+                      </label>
+                    </div>
+                  )}
 
                   {/* Failed Evaluation Feedback */}
                   {evaluation && !evaluation.passed && (
@@ -310,7 +484,12 @@ export function VerificationTrialModal({ quest, onClose }: VerificationTrialModa
                     </button>
                     <button
                       type="submit"
-                      disabled={evaluating || answer.trim().length < 4}
+                      disabled={
+                        evaluating ||
+                        (verificationMode === 'ai'
+                          ? answer.trim().length < 4
+                          : answer.trim().length < 4 || !confirmedExecution)
+                      }
                       className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md sys-btn-primary disabled:opacity-50 text-sm font-extrabold cursor-pointer"
                     >
                       {evaluating ? (
@@ -322,9 +501,13 @@ export function VerificationTrialModal({ quest, onClose }: VerificationTrialModa
                         <>
                           <Send className="w-4 h-4" />
                           <span>
-                            {evaluation && !evaluation.passed
-                              ? copy.trial.tryAgainBtn
-                              : copy.trial.submitAnswer}
+                            {verificationMode === 'local'
+                              ? lang === 'ar'
+                                ? 'اعتماد التحقق المحلي'
+                                : 'Verify Locally'
+                              : evaluation && !evaluation.passed
+                                ? copy.trial.tryAgainBtn
+                                : copy.trial.submitAnswer}
                           </span>
                         </>
                       )}

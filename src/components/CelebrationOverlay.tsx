@@ -141,6 +141,9 @@ export function CelebrationOverlay() {
                           <div className="text-sm font-bold text-[#E8FAFF]">
                             {lang === 'ar' ? newTier.labelAr : newTier.labelEn}
                           </div>
+                          <div className="text-xs font-mono text-[#9CCAF0] tabular-nums">
+                            {copy.titles.fromLevel} {newTier.minLevel} – {newTier.maxLevel}
+                          </div>
                         </div>
                       </div>
 

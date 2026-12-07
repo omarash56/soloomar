@@ -6,7 +6,7 @@ export type DifficultyKey = 'easy' | 'medium' | 'hard' | 'boss';
 
 export type PriorityKey = 'low' | 'medium' | 'high';
 
-export type RankKey = 'E' | 'D' | 'C' | 'B' | 'A' | 'S' | 'SS' | 'SSS';
+export type RankKey = 'E' | 'D' | 'C' | 'B' | 'A' | 'S' | 'S+' | 'SS' | 'SS+' | 'SSS';
 
 export type NavSection =
   | 'status'

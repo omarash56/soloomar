@@ -32,6 +32,8 @@ import {
   evaluateUnlockedTitles,
   getLocalDateKey,
   getRankForLevel,
+  getXpRequiredForLevel,
+  MAX_LEVEL,
   xpToGold,
 } from '../lib/progression';
 import {
@@ -148,13 +150,19 @@ function hydrateState(parsed: Partial<SystemState>): SystemState {
   const fallback = createInitialSystemState();
   if (!parsed || !parsed.player) return fallback;
 
-  const mergedLevel = typeof parsed.player.level === 'number' ? parsed.player.level : 1;
+  const rawLevel = typeof parsed.player.level === 'number' ? Math.floor(parsed.player.level) : 1;
+  const mergedLevel = Math.max(1, Math.min(MAX_LEVEL, rawLevel));
   const mergedLang: Language = parsed.player.language === 'en' ? 'en' : 'ar';
 
   return {
     player: {
       ...fallback.player,
       ...parsed.player,
+      level: mergedLevel,
+      currentXp:
+        mergedLevel >= MAX_LEVEL
+          ? getXpRequiredForLevel(MAX_LEVEL)
+          : Math.max(0, typeof parsed.player.currentXp === 'number' ? parsed.player.currentXp : 0),
       rank: getRankForLevel(mergedLevel),
       gold:
         typeof parsed.player.gold === 'number'

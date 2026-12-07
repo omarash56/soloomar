@@ -83,9 +83,26 @@ export function RoadmapArchitectView() {
           lang,
         }),
       });
-      const data = await res.json();
+      const rawText = await res.text();
+      let data: Record<string, unknown> = {};
+      if (rawText) {
+        try {
+          data = JSON.parse(rawText) as Record<string, unknown>;
+        } catch {
+          throw new Error(
+            lang === 'ar'
+              ? 'تعذر قراءة رد الخادم. تأكد من اتصالك بالإنترنت أو أعد المحاولة بعد لحظات.'
+              : 'Could not parse server response. Check your connection and try again.'
+          );
+        }
+      }
       if (!res.ok) {
-        throw new Error(data.error || 'Failed to generate roadmap.');
+        throw new Error(
+          (typeof data.error === 'string' && data.error) ||
+            (lang === 'ar'
+              ? 'تعذر توليد خارطة الطريق حاليًا.'
+              : 'Failed to generate roadmap.')
+        );
       }
 
       const roadmapId = `rm-${Date.now()}`;
@@ -128,8 +145,9 @@ export function RoadmapArchitectView() {
       const newRoadmap: SavedRoadmap = {
         id: roadmapId,
         goal: goal.trim(),
-        roadmapTitle: data.roadmapTitle || goal.trim(),
-        summary: data.summary || '',
+        roadmapTitle:
+          (typeof data.roadmapTitle === 'string' && data.roadmapTitle) || goal.trim(),
+        summary: typeof data.summary === 'string' ? data.summary : '',
         category,
         timeframeWeeks,
         dailyMinutes,

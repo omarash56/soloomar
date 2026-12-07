@@ -21,10 +21,13 @@ import {
   ATTRIBUTE_META,
   computeStreaks,
   getLocalDateKey,
+  getNextRankTier,
+  getRankForLevel,
   getRankTier,
   getTitleById,
   getXpRequiredForAttributeLevel,
   getXpRequiredForLevel,
+  MAX_LEVEL,
 } from '../lib/progression';
 import { DAILY_SYSTEM_CHALLENGE_LIMIT } from '../lib/systemChallenges';
 import type { AttributeKey, NavSection, Quest } from '../types/system';
@@ -71,11 +74,13 @@ export function StatusView({
   const lang = player.language;
   const copy = getCopy(lang);
 
+  const isMaxLevel = player.level >= MAX_LEVEL;
   const requiredXp = getXpRequiredForLevel(player.level);
-  const xpPercent = Math.min(100, Math.round((player.currentXp / requiredXp) * 100));
-  const xpRemaining = Math.max(0, requiredXp - player.currentXp);
+  const xpPercent = isMaxLevel ? 100 : Math.min(100, Math.round((player.currentXp / requiredXp) * 100));
+  const xpRemaining = isMaxLevel ? 0 : Math.max(0, requiredXp - player.currentXp);
 
   const rankTier = getRankTier(player.rank);
+  const nextRankTier = getNextRankTier(player.rank);
   const equippedTitle = getTitleById(player.equippedTitleId, player.customTitles);
   const { currentStreak } = computeStreaks(activityByDate);
 
@@ -100,13 +105,17 @@ export function StatusView({
 
   const upcomingLevels = Array.from({ length: 5 }, (_, idx) => {
     const lv = player.level + idx;
+    const nextLv = lv + 1;
+    const currentLvRank = getRankForLevel(lv);
+    const nextLvRank = getRankForLevel(nextLv);
     return {
       level: lv,
-      nextLevel: lv + 1,
+      nextLevel: nextLv,
       xpNeeded: getXpRequiredForLevel(lv),
       isCurrent: idx === 0,
+      promotedRank: nextLvRank !== currentLvRank ? getRankTier(nextLvRank) : null,
     };
-  });
+  }).filter((row) => row.nextLevel <= MAX_LEVEL);
 
   const attrKeys: AttributeKey[] = ['physical', 'discipline', 'skills', 'academic'];
 
@@ -131,9 +140,14 @@ export function StatusView({
         <div className="flex flex-col sm:flex-row items-center justify-center gap-6 sm:gap-10 py-1">
           {/* Radiant Level Display */}
           <div className="flex flex-col items-center justify-center shrink-0 min-w-[116px]">
-            <span className="text-6xl sm:text-7xl font-black font-display leading-none text-white sys-text-glow tabular-nums tracking-tight">
-              {player.level}
-            </span>
+            <div className="flex items-baseline gap-1">
+              <span className="text-6xl sm:text-7xl font-black font-display leading-none text-white sys-text-glow tabular-nums tracking-tight">
+                {player.level}
+              </span>
+              <span className="text-sm font-mono font-bold text-[#7EA8D6] tabular-nums">
+                /{MAX_LEVEL}
+              </span>
+            </div>
             <span className="text-[11px] font-mono font-bold tracking-[0.26em] text-[#B8E6FF] mt-1.5 uppercase">
               {copy.status.levelWord}
             </span>
@@ -164,6 +178,9 @@ export function StatusView({
                   }}
                 >
                   {lang === 'ar' ? rankTier.labelAr : rankTier.labelEn}
+                </span>
+                <span className="text-xs font-mono text-[#7EA8D6] tabular-nums">
+                  ({copy.common.lvShort} {rankTier.minLevel}–{rankTier.maxLevel})
                 </span>
               </div>
 
@@ -223,7 +240,9 @@ export function StatusView({
                 <div className="flex items-center justify-between text-xs tabular-nums">
                   <span className="font-semibold text-[#E8F6FF]">{copy.status.mpXpLabel}</span>
                   <span className="font-mono font-bold text-[#9BEBFF]">
-                    {player.currentXp} / {requiredXp}
+                    {isMaxLevel
+                      ? `${copy.status.maxLevelLabel} · ${MAX_LEVEL}`
+                      : `${player.currentXp} / ${requiredXp}`}
                   </span>
                 </div>
                 <div className="h-3 w-full rounded-full sys-tube-blue p-[2px] overflow-hidden">
@@ -342,8 +361,28 @@ export function StatusView({
               </span>
             </div>
 
-            <div className="text-[#7FE4FF]">
-              {copy.status.xpRemaining}: <strong className="text-white">{xpRemaining} XP</strong>
+            <div className="text-[#7FE4FF] flex items-center gap-2 flex-wrap">
+              {isMaxLevel ? (
+                <strong className="text-[#4ADE80]">{copy.status.pinnacleReached}</strong>
+              ) : (
+                <>
+                  <span>
+                    {copy.status.xpRemaining}: <strong className="text-white">{xpRemaining} XP</strong>
+                  </span>
+                  {nextRankTier && (
+                    <>
+                      <span aria-hidden="true" className="text-[#4B82B8]">
+                        ·
+                      </span>
+                      <span>
+                        {copy.status.nextRankLabel}:{' '}
+                        <strong style={{ color: nextRankTier.color }}>{nextRankTier.rank}</strong> (
+                        {copy.common.lvShort} {nextRankTier.minLevel})
+                      </span>
+                    </>
+                  )}
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -681,29 +720,53 @@ export function StatusView({
             <Trophy className="w-4 h-4 text-[#5CE1FF] shrink-0" />
           </div>
 
-          <div className="divide-y divide-[#9BE7FF]/15">
-            {upcomingLevels.map((row) => (
-              <div
-                key={row.level}
-                className="py-3 first:pt-0 last:pb-0 flex items-center justify-between text-sm tabular-nums"
-              >
-                <span
-                  className={`font-mono font-bold ${
-                    row.isCurrent ? 'text-[#5CE1FF] sys-text-glow-soft' : 'text-[#C6E8FF]'
-                  }`}
+          {upcomingLevels.length === 0 ? (
+            <div className="py-4 text-center space-y-1.5">
+              <p className="text-base font-extrabold text-[#4ADE80] sys-text-glow-green">
+                [SSS · {copy.common.lvShort} {MAX_LEVEL}]
+              </p>
+              <p className="text-xs text-[#9BC6E8]">{copy.status.pinnacleReached}</p>
+            </div>
+          ) : (
+            <div className="divide-y divide-[#9BE7FF]/15">
+              {upcomingLevels.map((row) => (
+                <div
+                  key={row.level}
+                  className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-2 text-sm tabular-nums"
                 >
-                  {copy.common.lvShort} {row.level} → {row.nextLevel}
-                </span>
-                <span
-                  className={`font-mono font-semibold ${
-                    row.isCurrent ? 'text-white' : 'text-[#8AB3D8]'
-                  }`}
-                >
-                  {row.xpNeeded} XP
-                </span>
-              </div>
-            ))}
-          </div>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className={`font-mono font-bold whitespace-nowrap ${
+                        row.isCurrent ? 'text-[#5CE1FF] sys-text-glow-soft' : 'text-[#C6E8FF]'
+                      }`}
+                    >
+                      {copy.common.lvShort} {row.level} → {row.nextLevel}
+                    </span>
+                    {row.promotedRank && (
+                      <span
+                        className="font-mono text-xs font-extrabold whitespace-nowrap"
+                        style={{ color: row.promotedRank.color }}
+                      >
+                        · {row.promotedRank.rank}
+                      </span>
+                    )}
+                    {row.nextLevel === MAX_LEVEL && (
+                      <span className="font-mono text-xs font-extrabold text-[#FBBF24] whitespace-nowrap">
+                        · MAX
+                      </span>
+                    )}
+                  </div>
+                  <span
+                    className={`font-mono font-semibold whitespace-nowrap ${
+                      row.isCurrent ? 'text-white' : 'text-[#8AB3D8]'
+                    }`}
+                  >
+                    {row.xpNeeded} XP
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       </div>
     </div>

@@ -2,7 +2,13 @@ import React from 'react';
 import { Award, Check, Lock, Sparkles } from 'lucide-react';
 import { useSystem } from '../context/SystemContext';
 import { getCopy } from '../lib/i18n';
-import { RANK_TIERS, TITLES } from '../lib/progression';
+import {
+  getNextRankTier,
+  getRankTier,
+  MAX_LEVEL,
+  RANK_TIERS,
+  TITLES,
+} from '../lib/progression';
 
 export function TitlesView() {
   const { state, equipTitle } = useSystem();
@@ -11,6 +17,10 @@ export function TitlesView() {
   const copy = getCopy(lang);
 
   const earnedQuestTitles = player.customTitles ?? [];
+  const currentTier = getRankTier(player.rank);
+  const nextTier = getNextRankTier(player.rank);
+  const overallProgressPct = Math.min(100, Math.round((player.level / MAX_LEVEL) * 100));
+  const levelsToNext = nextTier ? Math.max(0, nextTier.minLevel - player.level) : 0;
 
   return (
     <div className="space-y-8">
@@ -19,18 +29,80 @@ export function TitlesView() {
         <p className="text-sm text-[#8CC2E8]">{copy.titles.subtitle}</p>
       </div>
 
-      {/* Rank Ladder (E -> D -> C -> B -> A -> S -> SS -> SSS) */}
+      {/* Rank Ladder (E: 1-10 -> D: 11-20 -> ... -> SSS: 91-100) */}
       <section className="space-y-4">
-        <h3 className="text-lg font-extrabold text-[#E8FAFF]">{copy.titles.ranksSection}</h3>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <h3 className="text-lg font-extrabold text-[#E8FAFF]">{copy.titles.ranksSection}</h3>
+          <div className="flex items-center gap-2 text-xs font-mono text-[#9CCAF0] tabular-nums flex-wrap">
+            <span>
+              {copy.titles.currentRankLabel}:{' '}
+              <strong style={{ color: currentTier.color }}>{currentTier.rank}</strong>
+            </span>
+            <span aria-hidden="true" className="text-[#4B82B8]">
+              ·
+            </span>
+            <span>
+              {copy.common.lvShort} <strong className="text-white">{player.level}</strong> /{' '}
+              {MAX_LEVEL}
+            </span>
+            <span aria-hidden="true" className="text-[#4B82B8]">
+              ·
+            </span>
+            {nextTier ? (
+              <span>
+                {copy.titles.nextRankLabel}:{' '}
+                <strong style={{ color: nextTier.color }}>{nextTier.rank}</strong> ({copy.titles.fromLevel}{' '}
+                {nextTier.minLevel} · {levelsToNext} {copy.titles.levelsRemaining})
+              </span>
+            ) : (
+              <span className="text-[#4ADE80] font-bold">
+                {player.level >= MAX_LEVEL
+                  ? copy.titles.pinnacleReached
+                  : `${MAX_LEVEL - player.level} ${copy.titles.levelsRemaining}`}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Overall Journey Progress toward Level 100 (SSS) */}
+        <div className="sys-panel rounded-lg p-4 space-y-2">
+          <div className="flex items-center justify-between text-xs font-mono tabular-nums">
+            <span className="text-[#9CCAF0]">{copy.titles.journeyProgress}</span>
+            <span className="text-[#5CE1FF] font-bold">
+              {player.level} / {MAX_LEVEL} ({overallProgressPct}%)
+            </span>
+          </div>
+          <div className="h-2 w-full rounded-full sys-tube-blue p-[1px] overflow-hidden">
+            <div
+              className="h-full rounded-full sys-tube-blue-fill transition-all duration-500"
+              style={{ width: `${Math.max(overallProgressPct, 2)}%` }}
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
           {RANK_TIERS.map((tier) => {
             const reached = player.level >= tier.minLevel;
+            const completed = player.level > tier.maxLevel || (tier.maxLevel === MAX_LEVEL && player.level >= MAX_LEVEL);
             const isCurrent = player.rank === tier.rank;
-            const isHighS = tier.rank === 'S' || tier.rank === 'SS' || tier.rank === 'SSS';
+            const isHighS =
+              tier.rank === 'S' ||
+              tier.rank === 'S+' ||
+              tier.rank === 'SS' ||
+              tier.rank === 'SS+' ||
+              tier.rank === 'SSS';
+            const tierSpan = tier.maxLevel - tier.minLevel + 1;
+            const tierProgressCount = isCurrent
+              ? Math.min(tierSpan, player.level - tier.minLevel + 1)
+              : completed
+                ? tierSpan
+                : 0;
+            const tierProgressPct = Math.round((tierProgressCount / tierSpan) * 100);
+
             return (
               <div
                 key={tier.rank}
-                className="sys-panel rounded-lg p-5 text-center space-y-2.5 transition-all"
+                className="sys-panel rounded-lg p-5 text-center space-y-2.5 transition-all flex flex-col justify-between"
                 style={{
                   borderColor: isCurrent
                     ? tier.color
@@ -43,21 +115,36 @@ export function TitlesView() {
                   opacity: reached ? 1 : 0.62,
                 }}
               >
-                <div
-                  className="text-3xl font-extrabold font-display tracking-wider"
-                  style={{
-                    color: reached ? tier.color : isHighS ? `${tier.color}AA` : '#6084AB',
-                    textShadow: reached ? `0 0 16px ${tier.glow}` : undefined,
-                  }}
-                >
-                  {tier.rank}
+                <div className="space-y-2">
+                  <div
+                    className="text-3xl font-extrabold font-display tracking-wider"
+                    style={{
+                      color: reached ? tier.color : isHighS ? `${tier.color}AA` : '#6084AB',
+                      textShadow: reached ? `0 0 16px ${tier.glow}` : undefined,
+                    }}
+                  >
+                    {tier.rank}
+                  </div>
+                  <p className="text-xs font-bold text-[#E8FAFF] leading-snug">
+                    {lang === 'ar' ? tier.labelAr : tier.labelEn}
+                  </p>
                 </div>
-                <p className="text-xs font-bold text-[#E8FAFF] leading-snug">
-                  {lang === 'ar' ? tier.labelAr : tier.labelEn}
-                </p>
-                <p className="text-[11px] font-mono text-[#7EA8D6] tabular-nums">
-                  {copy.titles.fromLevel} {tier.minLevel}
-                </p>
+
+                <div className="space-y-1.5 pt-1">
+                  <p className="text-[11px] font-mono text-[#9CCAF0] tabular-nums">
+                    {copy.titles.fromLevel} {tier.minLevel} – {tier.maxLevel}
+                  </p>
+                  <div className="h-1 w-full bg-[#020A18]/80 border border-[#9BE7FF]/20 overflow-hidden rounded-full">
+                    <div
+                      className="h-full transition-all duration-500"
+                      style={{
+                        width: `${tierProgressPct}%`,
+                        backgroundColor: tier.color,
+                        boxShadow: reached ? `0 0 8px ${tier.color}` : undefined,
+                      }}
+                    />
+                  </div>
+                </div>
               </div>
             );
           })}

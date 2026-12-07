@@ -12,8 +12,10 @@ import type {
   TitleDefinition,
 } from '../types/system';
 
+export const MAX_LEVEL = 100;
+
 // Progressive XP curve:
-// Lv 1 -> 100 XP, Lv 2 -> 200 XP, Lv 3 -> 400 XP, Lv 4 -> 500 XP, then steady escalation
+// Lv 1 -> 100 XP, Lv 2 -> 200 XP, Lv 3 -> 400 XP, Lv 4 -> 500 XP, then steady escalation up to Lv 100
 const EARLY_XP_TABLE: Record<number, number> = {
   1: 100,
   2: 200,
@@ -71,17 +73,19 @@ export const ATTRIBUTE_META: Record<
 export interface RankTier {
   rank: RankKey;
   minLevel: number;
+  maxLevel: number;
   color: string;
   glow: string;
   labelAr: string;
   labelEn: string;
 }
 
-// Extended Rank Ladder all the way to S, SS, and SSS
+// 10-Tier Rank Ladder: 10 levels per rank, Level 1 (E) all the way to Level 100 (SSS)
 export const RANK_TIERS: RankTier[] = [
   {
     rank: 'E',
     minLevel: 1,
+    maxLevel: 10,
     color: '#94A3B8',
     glow: 'rgba(148, 163, 184, 0.35)',
     labelAr: 'الرتبة E — المبتدئ',
@@ -89,7 +93,8 @@ export const RANK_TIERS: RankTier[] = [
   },
   {
     rank: 'D',
-    minLevel: 4,
+    minLevel: 11,
+    maxLevel: 20,
     color: '#38D4FF',
     glow: 'rgba(56, 212, 255, 0.45)',
     labelAr: 'الرتبة D — المتحدي',
@@ -97,7 +102,8 @@ export const RANK_TIERS: RankTier[] = [
   },
   {
     rank: 'C',
-    minLevel: 8,
+    minLevel: 21,
+    maxLevel: 30,
     color: '#22D3EE',
     glow: 'rgba(34, 211, 238, 0.45)',
     labelAr: 'الرتبة C — الطليعي',
@@ -105,7 +111,8 @@ export const RANK_TIERS: RankTier[] = [
   },
   {
     rank: 'B',
-    minLevel: 13,
+    minLevel: 31,
+    maxLevel: 40,
     color: '#3B82F6',
     glow: 'rgba(59, 130, 246, 0.5)',
     labelAr: 'الرتبة B — القائد',
@@ -113,7 +120,8 @@ export const RANK_TIERS: RankTier[] = [
   },
   {
     rank: 'A',
-    minLevel: 19,
+    minLevel: 41,
+    maxLevel: 50,
     color: '#00A3FF',
     glow: 'rgba(0, 163, 255, 0.55)',
     labelAr: 'الرتبة A — النخبة',
@@ -121,34 +129,56 @@ export const RANK_TIERS: RankTier[] = [
   },
   {
     rank: 'S',
-    minLevel: 26,
+    minLevel: 51,
+    maxLevel: 60,
     color: '#FBBF24',
     glow: 'rgba(251, 191, 36, 0.55)',
     labelAr: 'الرتبة S — الأسطورة',
     labelEn: 'S-Rank — Sovereign',
   },
   {
+    rank: 'S+',
+    minLevel: 61,
+    maxLevel: 70,
+    color: '#F59E0B',
+    glow: 'rgba(245, 158, 11, 0.6)',
+    labelAr: 'الرتبة S+ — السيّد الأعلى',
+    labelEn: 'S+-Rank — High Sovereign',
+  },
+  {
     rank: 'SS',
-    minLevel: 35,
+    minLevel: 71,
+    maxLevel: 80,
     color: '#38BDF8',
     glow: 'rgba(56, 189, 248, 0.65)',
     labelAr: 'الرتبة SS — القائد الوطني',
     labelEn: 'SS-Rank — National Level',
   },
   {
+    rank: 'SS+',
+    minLevel: 81,
+    maxLevel: 90,
+    color: '#818CF8',
+    glow: 'rgba(129, 140, 248, 0.65)',
+    labelAr: 'الرتبة SS+ — العاهل السامي',
+    labelEn: 'SS+-Rank — Supreme Monarch',
+  },
+  {
     rank: 'SSS',
-    minLevel: 45,
+    minLevel: 91,
+    maxLevel: 100,
     color: '#4ADE80',
-    glow: 'rgba(74, 222, 128, 0.7)',
+    glow: 'rgba(74, 222, 128, 0.72)',
     labelAr: 'الرتبة SSS — عاهل الظلال المطلق',
     labelEn: 'SSS-Rank — Shadow Monarch',
   },
 ];
 
 export function getRankForLevel(level: number): RankKey {
+  const clamped = Math.max(1, Math.min(MAX_LEVEL, Math.floor(level)));
   let current: RankKey = 'E';
   for (const tier of RANK_TIERS) {
-    if (level >= tier.minLevel) {
+    if (clamped >= tier.minLevel) {
       current = tier.rank;
     }
   }
@@ -157,6 +187,12 @@ export function getRankForLevel(level: number): RankKey {
 
 export function getRankTier(rank: RankKey): RankTier {
   return RANK_TIERS.find((t) => t.rank === rank) ?? RANK_TIERS[0];
+}
+
+export function getNextRankTier(rank: RankKey): RankTier | null {
+  const index = RANK_TIERS.findIndex((t) => t.rank === rank);
+  if (index < 0 || index >= RANK_TIERS.length - 1) return null;
+  return RANK_TIERS[index + 1];
 }
 
 export const TITLES: TitleDefinition[] = [
@@ -236,8 +272,8 @@ export const TITLES: TitleDefinition[] = [
     nameEn: 'Limit Breaker',
     descriptionAr: 'تجاوزت المراحل الأولى وارتقيت لرتبة المتحدي.',
     descriptionEn: 'Broke past early limits into higher-rank territory.',
-    requirementAr: 'الوصول للمستوى العام 4 (الرتبة D)',
-    requirementEn: 'Reach Player Level 4 (D-Rank)',
+    requirementAr: 'الوصول للمستوى العام 11 (الرتبة D)',
+    requirementEn: 'Reach Player Level 11 (D-Rank)',
     accentColor: '#60A5FA',
   },
   {
@@ -246,8 +282,8 @@ export const TITLES: TitleDefinition[] = [
     nameEn: 'National Level Hunter',
     descriptionAr: 'قوة التزامك تخطت حدود العاديين إلى مصاف النخبة.',
     descriptionEn: 'Your discipline has surpassed ordinary limits into SS territory.',
-    requirementAr: 'الوصول للمستوى العام 35 (الرتبة SS)',
-    requirementEn: 'Reach Player Level 35 (SS-Rank)',
+    requirementAr: 'الوصول للمستوى العام 71 (الرتبة SS)',
+    requirementEn: 'Reach Player Level 71 (SS-Rank)',
     accentColor: '#38BDF8',
   },
   {
@@ -256,9 +292,19 @@ export const TITLES: TitleDefinition[] = [
     nameEn: 'Shadow Monarch',
     descriptionAr: 'أعلى تجليات السيطرة والإتقان والاستمرارية المطلقة.',
     descriptionEn: 'The absolute pinnacle of self-mastery and SSS-Rank dominance.',
-    requirementAr: 'الوصول للمستوى العام 45 (الرتبة SSS)',
-    requirementEn: 'Reach Player Level 45 (SSS-Rank)',
+    requirementAr: 'الوصول للمستوى العام 91 (الرتبة SSS)',
+    requirementEn: 'Reach Player Level 91 (SSS-Rank)',
     accentColor: '#4ADE80',
+  },
+  {
+    id: 'absolute_monarch',
+    nameAr: 'العاهل المطلق — قمة المئة',
+    nameEn: 'Absolute Sovereign — Lv. 100',
+    descriptionAr: 'بلغت الذروة القصوى للنظام: المستوى 100 في الرتبة SSS.',
+    descriptionEn: 'Reached the ultimate ceiling of the System: Level 100 in SSS-Rank.',
+    requirementAr: 'الوصول للمستوى الأقصى 100 (قمة الرتبة SSS)',
+    requirementEn: 'Reach Max Level 100 (SSS-Rank Pinnacle)',
+    accentColor: '#FBBF24',
   },
 ];
 
@@ -364,13 +410,18 @@ export function applyXpToPlayer(
   const previousLevel = player.level;
   const previousRank = player.rank;
 
-  let level = player.level;
+  let level = Math.min(MAX_LEVEL, Math.max(1, player.level));
   let currentXp = player.currentXp + xpGain;
   const totalXp = player.totalXp + xpGain;
 
-  while (currentXp >= getXpRequiredForLevel(level)) {
+  while (level < MAX_LEVEL && currentXp >= getXpRequiredForLevel(level)) {
     currentXp -= getXpRequiredForLevel(level);
     level += 1;
+  }
+
+  if (level >= MAX_LEVEL) {
+    level = MAX_LEVEL;
+    currentXp = getXpRequiredForLevel(MAX_LEVEL);
   }
 
   const newRank = getRankForLevel(level);
@@ -477,9 +528,10 @@ export function evaluateUnlockedTitles(
   if (totalFocusMinutes >= 60) unlocked.add('focus_sovereign');
   if (player.attributes.academic.level >= 3) unlocked.add('knowledge_seeker');
   if (player.attributes.physical.level >= 3) unlocked.add('body_forged');
-  if (player.level >= 4) unlocked.add('limit_breaker');
-  if (player.level >= 35) unlocked.add('national_hunter');
-  if (player.level >= 45) unlocked.add('shadow_monarch');
+  if (player.level >= 11) unlocked.add('limit_breaker');
+  if (player.level >= 71) unlocked.add('national_hunter');
+  if (player.level >= 91) unlocked.add('shadow_monarch');
+  if (player.level >= MAX_LEVEL) unlocked.add('absolute_monarch');
 
   return Array.from(unlocked);
 }
