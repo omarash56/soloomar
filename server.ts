@@ -10,8 +10,34 @@ import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
+
+function readCliArg(name: string): string | undefined {
+  const idx = process.argv.indexOf(name);
+  if (idx !== -1 && process.argv[idx + 1] && !process.argv[idx + 1].startsWith('-')) {
+    return process.argv[idx + 1];
+  }
+  const prefix = `${name}=`;
+  const found = process.argv.find((arg) => arg.startsWith(prefix));
+  return found ? found.slice(prefix.length) : undefined;
+}
+
+function resolvePort(): number {
+  const cliPort = Number(readCliArg('--port'));
+  if (Number.isFinite(cliPort) && cliPort > 0) {
+    return cliPort;
+  }
+  if (IS_PROD) {
+    const envPort = Number(process.env.PORT);
+    if (Number.isFinite(envPort) && envPort > 0) {
+      return envPort;
+    }
+  }
+  return 3000;
+}
+
+const PORT = resolvePort();
+const HOST = readCliArg('--host') || '0.0.0.0';
 
 const DEFAULT_GEMINI_MODEL = (process.env.GEMINI_MODEL || '').trim() || 'gemini-4-hydrogen';
 
@@ -528,10 +554,12 @@ Rules:
 
   if (!IS_PROD) {
     const { createServer: createViteServer } = await import('vite');
+    const hmrDisabled = process.env.DISABLE_HMR === 'true';
     const vite = await createViteServer({
       server: {
         middlewareMode: true,
-        ws: { server: httpServer },
+        hmr: hmrDisabled ? false : { server: httpServer },
+        ws: hmrDisabled ? false : { server: httpServer },
       },
       appType: 'spa',
     });
@@ -549,8 +577,8 @@ Rules:
     });
   }
 
-  httpServer.listen(PORT, '0.0.0.0', () => {
-    console.log(`[THE SYSTEM] Server running at http://localhost:${PORT}`);
+  httpServer.listen(PORT, HOST, () => {
+    console.log(`[THE SYSTEM] Server running at http://${HOST}:${PORT}`);
   });
 }
 

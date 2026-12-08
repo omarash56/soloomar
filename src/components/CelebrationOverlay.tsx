@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Check, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown, Crown, Eye, Ghost } from 'lucide-react';
 import { useSystem } from '../context/SystemContext';
 import { getCopy } from '../lib/i18n';
 import { ATTRIBUTE_META, getRankTier, getTitleById } from '../lib/progression';
+import { ICONIC_SHADOW_NAMES, JOB_CLASSES } from '../lib/systemMechanics';
 import { DAILY_SYSTEM_CHALLENGE_LIMIT } from '../lib/systemChallenges';
 import { SystemHeaderBox, SystemWindowFrame } from './SystemFrame';
 
@@ -25,16 +26,27 @@ export function CelebrationOverlay() {
     equipTitle,
     todayChallengeLog,
     respondToSystemChallenge,
+    extractShadow,
   } = useSystem();
   const lang = state.player.language;
   const copy = getCopy(lang);
 
   const current = celebrationQueue[0] ?? null;
+  const [ariseName, setAriseName] = useState('');
 
   const incomingChallenge =
     current?.type === 'challenge_arrival' && current.challengeId
       ? todayChallengeLog.challenges.find((c) => c.id === current.challengeId) ?? null
       : null;
+
+  const defaultShadowName = (() => {
+    const used = new Set(state.shadows.map((s) => s.name.toLowerCase()));
+    const pick =
+      ICONIC_SHADOW_NAMES.find(
+        (n) => !used.has(n.ar.toLowerCase()) && !used.has(n.en.toLowerCase())
+      ) ?? ICONIC_SHADOW_NAMES[0];
+    return lang === 'ar' ? pick.ar : pick.en;
+  })();
 
   return (
     <AnimatePresence>
@@ -59,7 +71,7 @@ export function CelebrationOverlay() {
             <SystemWindowFrame spatialTilt levitate innerClassName="text-center space-y-6">
               <SystemHeaderBox title={copy.celebration.notificationHeader} showExclamation />
 
-              {/* LEVEL UP NOTIFICATION — inspired by IMG_0524 & IMG_0526 */}
+              {/* LEVEL UP NOTIFICATION */}
               {current.type === 'level_up' && (
                 <div className="space-y-5">
                   <div className="space-y-1.5">
@@ -90,6 +102,14 @@ export function CelebrationOverlay() {
                     </div>
                   )}
 
+                  {(current.abilityPointsGained ?? 0) > 0 && (
+                    <p className="text-xs font-mono font-bold text-[#FBBF24] tabular-nums">
+                      {lang === 'ar'
+                        ? `+${current.abilityPointsGained} نقاط قدرة حرة جاهزة للتوزيع في نافذة الحالة!`
+                        : `+${current.abilityPointsGained} Available Ability Points ready to allocate in Status!`}
+                    </p>
+                  )}
+
                   <button
                     type="button"
                     onClick={dismissCelebration}
@@ -100,7 +120,7 @@ export function CelebrationOverlay() {
                 </div>
               )}
 
-              {/* RANK UP NOTIFICATION — inspired by IMG_0526 (E -> SSS) */}
+              {/* RANK UP NOTIFICATION */}
               {current.type === 'rank_up' &&
                 current.newRank &&
                 (() => {
@@ -158,7 +178,7 @@ export function CelebrationOverlay() {
                   );
                 })()}
 
-              {/* EARNED TITLE NOTIFICATION — inspired by IMG_0526 */}
+              {/* EARNED TITLE NOTIFICATION */}
               {current.type === 'title_unlock' &&
                 (current.customTitle || current.titleId) &&
                 (() => {
@@ -222,7 +242,131 @@ export function CelebrationOverlay() {
                   );
                 })()}
 
-              {/* RANDOM DAILY SYSTEM CHALLENGE ARRIVAL — inspired by IMG_0523 & IMG_0525 */}
+              {/* HIDDEN QUEST DISCOVERED (#6) */}
+              {current.type === 'hidden_quest' && (
+                <div className="space-y-5">
+                  <div className="inline-flex items-center gap-2 text-xs font-mono font-bold text-[#FBBF24]">
+                    <Eye className="w-4 h-4" />
+                    <span>{lang === 'ar' ? 'اكتشاف مهمة سرية!' : 'HIDDEN QUEST COMPLETED!'}</span>
+                  </div>
+                  <div className="w-full py-3.5 px-4 border-2 border-[#FBBF24]/80 bg-[#1F1604]/85">
+                    <p className="text-xl font-extrabold text-[#FDE68A]">
+                      [{lang === 'ar' ? current.hiddenQuestNameAr : current.hiddenQuestNameEn}]
+                    </p>
+                  </div>
+                  <p className="text-xs md:text-sm text-[#C6E8FF] leading-relaxed max-w-md mx-auto">
+                    {lang === 'ar' ? current.hiddenQuestDescAr : current.hiddenQuestDescEn}
+                  </p>
+                  <p className="font-mono text-xs font-bold text-[#4ADE80] tabular-nums">
+                    +{current.xpAwarded ?? 0} XP · +{current.goldAwarded ?? 0} G
+                  </p>
+                  <button
+                    type="button"
+                    onClick={dismissCelebration}
+                    className="w-full py-3 rounded-md sys-btn-primary font-extrabold text-sm cursor-pointer"
+                  >
+                    {copy.celebration.continueBtn}
+                  </button>
+                </div>
+              )}
+
+              {/* JOB CHANGE COMPLETED (#5) */}
+              {current.type === 'job_change' &&
+                current.jobClass &&
+                (() => {
+                  const jDef = JOB_CLASSES[current.jobClass];
+                  return (
+                    <div className="space-y-5">
+                      <div className="inline-flex items-center gap-2 text-xs font-mono font-bold text-[#C084FC]">
+                        <Crown className="w-4 h-4" />
+                        <span>
+                          {lang === 'ar' ? 'تمت ترقية الوظيفة بنجاح!' : 'JOB ADVANCEMENT COMPLETE!'}
+                        </span>
+                      </div>
+                      <div
+                        className="w-full py-4 px-4 border-2 bg-[#140A29]/90 space-y-1"
+                        style={{ borderColor: jDef.accentColor }}
+                      >
+                        <p className="text-2xl font-extrabold" style={{ color: jDef.accentColor }}>
+                          [{lang === 'ar' ? jDef.nameAr : jDef.nameEn}]
+                        </p>
+                        <p className="text-xs font-mono text-[#4ADE80]">
+                          {lang === 'ar' ? jDef.buffSummaryAr : jDef.buffSummaryEn}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={dismissCelebration}
+                        className="w-full py-3 rounded-md sys-btn-primary font-extrabold text-sm cursor-pointer"
+                      >
+                        {copy.celebration.continueBtn}
+                      </button>
+                    </div>
+                  );
+                })()}
+
+              {/* SHADOW EXTRACTION READY — "ARISE" (#7) */}
+              {current.type === 'shadow_ready' && (
+                <div className="space-y-5">
+                  <div className="inline-flex items-center gap-2 text-xs font-mono font-bold text-[#C084FC]">
+                    <Ghost className="w-4 h-4" />
+                    <span>
+                      {lang === 'ar'
+                        ? 'استخراج الظل متاح — ARISE'
+                        : 'SHADOW EXTRACTION AVAILABLE — ARISE'}
+                    </span>
+                  </div>
+                  <p className="text-sm text-[#E9D5FF] leading-relaxed">
+                    {lang === 'ar'
+                      ? `بعد إتمامك «${current.sourceQuestTitle}»، يمكنك نطق «انهض» لاستخراج جندي ظل دائم ينضم لجيشك!`
+                      : `After conquering "${current.sourceQuestTitle}", speak "ARISE" to extract a permanent Shadow Soldier into your army!`}
+                  </p>
+                  <div className="max-w-xs mx-auto space-y-2 text-start">
+                    <label htmlFor="arise-quick-name" className="block text-xs text-[#C6E8FF]">
+                      {lang === 'ar' ? 'اسم الظل' : 'Shadow Name'}
+                    </label>
+                    <input
+                      id="arise-quick-name"
+                      type="text"
+                      maxLength={40}
+                      value={ariseName}
+                      onChange={(e) => setAriseName(e.target.value)}
+                      placeholder={defaultShadowName}
+                      className="w-full px-3.5 py-2.5 rounded-xs bg-[#030B1B] border border-[#C084FC]/60 text-sm text-white text-center focus:outline-none focus:border-[#C084FC]"
+                    />
+                  </div>
+                  <div className="flex items-center justify-center gap-3 pt-1 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        extractShadow({
+                          name: ariseName.trim() || defaultShadowName,
+                          originTitle: current.sourceQuestTitle ?? 'Victory',
+                          category: current.sourceCategory ?? 'discipline',
+                          questId: current.sourceQuestId,
+                        });
+                        setAriseName('');
+                        dismissCelebration();
+                      }}
+                      className="px-6 py-2.5 rounded-md bg-[#7C3AED] hover:bg-[#8B5CF6] text-white font-extrabold text-sm shadow-[0_0_24px_rgba(139,92,246,0.65)] cursor-pointer"
+                    >
+                      {lang === 'ar' ? 'انهض — ARISE' : 'ARISE'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAriseName('');
+                        dismissCelebration();
+                      }}
+                      className="px-5 py-2.5 rounded-md border border-[#7CE6FF]/45 bg-[#04142E]/80 text-xs font-bold text-[#C6E8FF] hover:text-white cursor-pointer"
+                    >
+                      {lang === 'ar' ? 'لاحقًا' : 'Later'}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* RANDOM DAILY SYSTEM CHALLENGE ARRIVAL */}
               {current.type === 'challenge_arrival' &&
                 (incomingChallenge ? (
                   <div className="space-y-5">
@@ -266,7 +410,6 @@ export function CelebrationOverlay() {
                       {copy.systemChallenges.acceptQuestion}
                     </p>
 
-                    {/* Authentic Solo Leveling [Yes] / [No] buttons matching IMG_0525 */}
                     <div className="grid grid-cols-2 gap-4 max-w-xs mx-auto pt-1">
                       <button
                         type="button"

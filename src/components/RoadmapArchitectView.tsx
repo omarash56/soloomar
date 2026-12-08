@@ -16,7 +16,7 @@ import { generateLocalRoadmap } from '../lib/localRoadmapGenerator';
 import { ATTRIBUTE_META, DIFFICULTY_XP } from '../lib/progression';
 import type { AttributeKey, DifficultyKey, PriorityKey, SavedRoadmap } from '../types/system';
 
-const ATTRIBUTES: AttributeKey[] = ['academic', 'physical', 'skills', 'discipline'];
+const ATTRIBUTES: AttributeKey[] = ['academic', 'physical', 'skills', 'discipline', 'perception'];
 const DAILY_MINUTE_PRESETS = [15, 30, 45, 60, 90, 120];
 
 // Remembers if a server AI backend is unavailable (e.g., static hosting / Vercel static / offline)

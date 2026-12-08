@@ -104,6 +104,7 @@ export function MissionsView({ onOpenCreateQuest, onEditQuest, onStartTrial }: M
     'physical',
     'skills',
     'discipline',
+    'perception',
   ];
 
   return (

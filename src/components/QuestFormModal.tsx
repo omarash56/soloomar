@@ -84,7 +84,7 @@ export function QuestFormModal({ open, editingQuest, defaultDate, onClose }: Que
     onClose();
   };
 
-  const attrKeys: AttributeKey[] = ['academic', 'physical', 'skills', 'discipline'];
+  const attrKeys: AttributeKey[] = ['academic', 'physical', 'skills', 'discipline', 'perception'];
   const diffKeys: DifficultyKey[] = ['easy', 'medium', 'hard', 'boss'];
   const prioKeys: PriorityKey[] = ['low', 'medium', 'high'];
 

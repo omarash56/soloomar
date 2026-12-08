@@ -573,6 +573,7 @@ export function QuickCaptureModal({
                   <option value="academic">{copy.attributes.academic}</option>
                   <option value="skills">{copy.attributes.skills}</option>
                   <option value="physical">{copy.attributes.physical}</option>
+                  <option value="perception">{copy.attributes.perception}</option>
                 </select>
               </div>
 

@@ -8,6 +8,8 @@ import {
   Coins,
   Compass,
   Flame,
+  Gem,
+  Ghost,
   Globe,
   Keyboard,
   LayoutDashboard,
@@ -48,6 +50,10 @@ import { QuickCaptureModal } from './components/QuickCaptureModal';
 import { DailyRitualsModal } from './components/DailyRitualsModal';
 import { ReminderEngine } from './components/ReminderEngine';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
+import { ShadowArmyView } from './components/ShadowArmyView';
+import { SkillsView } from './components/SkillsView';
+import { JobChangeModal } from './components/JobChangeModal';
+import { EmergencyQuestModal } from './components/EmergencyQuestModal';
 
 interface NavGroup {
   groupAr: string;
@@ -71,18 +77,20 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    groupAr: 'التخطيط والمعرفة',
-    groupEn: 'Strategy & Wiki',
+    groupAr: 'التخطيط والقوى',
+    groupEn: 'Strategy & Powers',
     items: [
       { id: 'roadmap', icon: Compass, shortcut: 'G R' },
       { id: 'vault', icon: BookMarked, shortcut: 'G V' },
-      { id: 'review', icon: Activity, shortcut: 'G A' },
+      { id: 'shadows', icon: Ghost, shortcut: 'G H' },
+      { id: 'skills', icon: Gem, shortcut: 'G K' },
     ],
   },
   {
     groupAr: 'التقدم والنظام',
     groupEn: 'Progression',
     items: [
+      { id: 'review', icon: Activity, shortcut: 'G A' },
       { id: 'shop', icon: Coins, shortcut: 'G B' },
       { id: 'titles', icon: Award, shortcut: 'G T' },
       { id: 'settings', icon: Settings, shortcut: 'G ,' },
@@ -123,6 +131,8 @@ function SystemShell() {
   const [trialQuest, setTrialQuest] = useState<Quest | null>(null);
   const [quickCaptureOpen, setQuickCaptureOpen] = useState(false);
   const [ritualModalMode, setRitualModalMode] = useState<'morning' | 'evening' | null>(null);
+  const [jobChangeOpen, setJobChangeOpen] = useState(false);
+  const [emergencyOpen, setEmergencyOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
   // Linear-style "G then <key>" chord tracker
@@ -179,6 +189,8 @@ function SystemShell() {
           f: 'focus',
           r: 'roadmap',
           v: 'vault',
+          h: 'shadows',
+          k: 'skills',
           a: 'review',
           b: 'shop',
           t: 'titles',
@@ -232,9 +244,14 @@ function SystemShell() {
   const reqXp = getXpRequiredForLevel(player.level);
   const xpPct = isMaxLevel ? 100 : Math.min(100, Math.round((player.currentXp / reqXp) * 100));
 
+  const unopenedBoxesCount =
+    (state.inventory.random_box ?? 0) + (state.inventory.blessed_box ?? 0);
+
   const getBadgeCount = (id: NavSection): number | null => {
     if (id === 'missions' && pendingQuestsCount > 0) return pendingQuestsCount;
     if (id === 'vault' && knowledgeNotes.length > 0) return knowledgeNotes.length;
+    if (id === 'shadows' && state.shadows.length > 0) return state.shadows.length;
+    if (id === 'shop' && unopenedBoxesCount > 0) return unopenedBoxesCount;
     return null;
   };
 
@@ -606,6 +623,8 @@ function SystemShell() {
               onStartTrial={(quest) => setTrialQuest(quest)}
               onOpenRitual={(mode) => setRitualModalMode(mode)}
               onOpenQuickCapture={() => setQuickCaptureOpen(true)}
+              onOpenJobChange={() => setJobChangeOpen(true)}
+              onOpenEmergencyQuest={() => setEmergencyOpen(true)}
             />
           )}
           {activeSection === 'missions' && (
@@ -623,6 +642,8 @@ function SystemShell() {
             />
           )}
           {activeSection === 'focus' && <FocusTimerView />}
+          {activeSection === 'shadows' && <ShadowArmyView />}
+          {activeSection === 'skills' && <SkillsView />}
           {activeSection === 'shop' && <RewardShopView />}
           {activeSection === 'vault' && <KnowledgeVaultView />}
           {activeSection === 'review' && <ReviewView />}
@@ -668,6 +689,10 @@ function SystemShell() {
 
       <DailyRitualsModal mode={ritualModalMode} onClose={() => setRitualModalMode(null)} />
 
+      <JobChangeModal open={jobChangeOpen} onClose={() => setJobChangeOpen(false)} />
+
+      <EmergencyQuestModal open={emergencyOpen} onClose={() => setEmergencyOpen(false)} />
+
       {/* Keyboard Shortcuts Cheat Sheet Modal */}
       {shortcutsOpen && (
         <div
@@ -710,6 +735,8 @@ function SystemShell() {
                 { label: lang === 'ar' ? 'الانتقال إلى المخطط' : 'Go to Planner', keys: ['G', 'P'] },
                 { label: lang === 'ar' ? 'الانتقال إلى مؤقت التركيز' : 'Go to Focus', keys: ['G', 'F'] },
                 { label: lang === 'ar' ? 'الانتقال إلى خزينة المعرفة' : 'Go to Knowledge Vault', keys: ['G', 'V'] },
+                { label: lang === 'ar' ? 'الانتقال إلى جيش الظلال' : 'Go to Shadow Army', keys: ['G', 'H'] },
+                { label: lang === 'ar' ? 'الانتقال إلى المهارات والأحجار' : 'Go to Skills & Runes', keys: ['G', 'K'] },
                 { label: lang === 'ar' ? 'الانتقال إلى سجل النشاط' : 'Go to Activity Review', keys: ['G', 'A'] },
               ].map((item) => (
                 <div

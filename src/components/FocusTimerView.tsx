@@ -1,11 +1,35 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, Pause, Play, RotateCcw, Timer } from 'lucide-react';
+import {
+  CheckCircle2,
+  Headphones,
+  Pause,
+  Play,
+  RotateCcw,
+  Timer,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 import { useSystem } from '../context/SystemContext';
+import { ambientAudio } from '../lib/ambientAudio';
 import { getCopy } from '../lib/i18n';
 import { ATTRIBUTE_META } from '../lib/progression';
-import type { AttributeKey } from '../types/system';
+import type { AmbientTrackId, AttributeKey } from '../types/system';
 
 const PRESETS = [15, 25, 45, 60];
+
+const AMBIENT_TRACKS: Array<{
+  id: AmbientTrackId;
+  labelAr: string;
+  labelEn: string;
+  descAr: string;
+  descEn: string;
+}> = [
+  { id: 'off', labelAr: 'صامت', labelEn: 'Off', descAr: 'بدون صوت', descEn: 'Muted' },
+  { id: 'rain', labelAr: 'مطر هادئ', labelEn: 'Soft Rain', descAr: 'هطول متزن', descEn: 'Gentle rain' },
+  { id: 'brown', labelAr: 'ضوضاء بنية', labelEn: 'Brown Noise', descAr: 'عزل عميق', descEn: 'Deep focus' },
+  { id: 'dungeon', labelAr: 'همس الزنزانة', labelEn: 'Dungeon Drone', descAr: 'أجواء النظام', descEn: 'Dark ambient' },
+  { id: 'alpha', labelAr: 'موجات ألفا', labelEn: 'Alpha Focus', descAr: 'نغمة 10Hz', descEn: '10Hz pad' },
+];
 
 export function FocusTimerView() {
   const { state, completeFocusSession } = useSystem();
@@ -25,7 +49,35 @@ export function FocusTimerView() {
   const [hasStarted, setHasStarted] = useState<boolean>(false);
   const [banner, setBanner] = useState<string | null>(null);
 
+  // #14 Offline Ambient Soundscapes
+  const [ambientTrack, setAmbientTrack] = useState<AmbientTrackId>('off');
+  const [ambientVolume, setAmbientVolume] = useState<number>(45);
+  const [ambientPlaying, setAmbientPlaying] = useState<boolean>(false);
+
   const completionHandledRef = useRef(false);
+
+  // Stop ambient sound cleanly when leaving Focus view
+  useEffect(() => {
+    return () => {
+      ambientAudio.stop();
+    };
+  }, []);
+
+  const handleSelectTrack = (track: AmbientTrackId) => {
+    setAmbientTrack(track);
+    if (track === 'off') {
+      ambientAudio.stop();
+      setAmbientPlaying(false);
+    } else {
+      ambientAudio.play(track, ambientVolume / 100);
+      setAmbientPlaying(true);
+    }
+  };
+
+  const handleVolumeChange = (val: number) => {
+    setAmbientVolume(val);
+    ambientAudio.setVolume(val / 100);
+  };
 
   const totalSeconds = durationMinutes * 60;
   const elapsedSeconds = totalSeconds - secondsLeft;
@@ -64,6 +116,8 @@ export function FocusTimerView() {
     setIsRunning(false);
     setHasStarted(false);
     setSecondsLeft(durationMinutes * 60);
+    ambientAudio.stop();
+    setAmbientPlaying(false);
     setBanner(`${copy.focus.completedBanner} (+${earned} XP)`);
   };
 
@@ -93,9 +147,17 @@ export function FocusTimerView() {
     setBanner(null);
     if (isRunning) {
       setIsRunning(false);
+      if (ambientPlaying) {
+        ambientAudio.stop();
+        setAmbientPlaying(false);
+      }
     } else {
       setHasStarted(true);
       setIsRunning(true);
+      if (ambientTrack !== 'off') {
+        ambientAudio.play(ambientTrack, ambientVolume / 100);
+        setAmbientPlaying(true);
+      }
     }
   };
 
@@ -104,6 +166,8 @@ export function FocusTimerView() {
     setHasStarted(false);
     setSecondsLeft(durationMinutes * 60);
     setBanner(null);
+    ambientAudio.stop();
+    setAmbientPlaying(false);
   };
 
   const handleFinishEarly = () => {
@@ -120,7 +184,7 @@ export function FocusTimerView() {
   const strokeDashoffset = circumference * (1 - progressRatio);
   const attrColor = ATTRIBUTE_META[category].color;
 
-  const attrKeys: AttributeKey[] = ['academic', 'physical', 'skills', 'discipline'];
+  const attrKeys: AttributeKey[] = ['academic', 'physical', 'skills', 'discipline', 'perception'];
 
   return (
     <div className="space-y-6">
@@ -186,7 +250,7 @@ export function FocusTimerView() {
                 type="button"
                 disabled={isRunning}
                 onClick={() => handlePresetClick(mins)}
-                className={`px-3.5 py-2 rounded-md text-xs font-mono font-bold border transition-colors cursor-pointer disabled:opacity-45 tabular-nums ${
+                className={`px-3.5 py-2 rounded-md text-xs font-mono font-bold border transition-colors cursor-pointer disabled:opacity-45 tabular-nums whitespace-nowrap ${
                   durationMinutes === mins
                     ? 'border-[#38D4FF] bg-[#00A3FF]/20 text-white'
                     : 'border-[#18437C] bg-[#030B1B] text-[#7EA8D6] hover:text-white'
@@ -202,7 +266,7 @@ export function FocusTimerView() {
             <button
               type="button"
               onClick={handleStartPause}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-md sys-btn-primary font-extrabold text-sm cursor-pointer"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-md sys-btn-primary font-extrabold text-sm cursor-pointer whitespace-nowrap"
             >
               {isRunning ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
               <span>
@@ -217,7 +281,7 @@ export function FocusTimerView() {
             <button
               type="button"
               onClick={handleReset}
-              className="inline-flex items-center gap-2 px-4 py-3 rounded-md border border-[#1B4B8A] text-[#C6E8FF] hover:text-white hover:bg-[#071D3F] text-sm font-semibold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-3 rounded-md border border-[#1B4B8A] text-[#C6E8FF] hover:text-white hover:bg-[#071D3F] text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
             >
               <RotateCcw className="w-4 h-4" />
               <span>{copy.focus.reset}</span>
@@ -227,11 +291,82 @@ export function FocusTimerView() {
               <button
                 type="button"
                 onClick={handleFinishEarly}
-                className="inline-flex items-center gap-2 px-4 py-3 rounded-md bg-[#041F1B] border border-[#4ADE80]/50 text-[#4ADE80] hover:bg-[#08332C] text-sm font-semibold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-3 rounded-md bg-[#041F1B] border border-[#4ADE80]/50 text-[#4ADE80] hover:bg-[#08332C] text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>{copy.focus.finishEarly}</span>
               </button>
+            )}
+          </div>
+
+          {/* #14 Offline Ambient Focus Soundscapes */}
+          <div className="w-full pt-5 border-t border-[#9BE7FF]/20 space-y-3.5">
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#E8FAFF]">
+                <Headphones className="w-4 h-4 text-[#38D4FF]" />
+                <span>
+                  {lang === 'ar'
+                    ? 'الأصوات المحيطية للتركيز (تعمل دون إنترنت)'
+                    : 'Ambient Focus Soundscapes (Offline)'}
+                </span>
+              </div>
+              <span className="font-mono text-[11px] text-[#8CC2E8] tabular-nums">
+                {ambientPlaying
+                  ? lang === 'ar'
+                    ? 'قيد التشغيل'
+                    : 'Playing'
+                  : lang === 'ar'
+                    ? 'متوقف'
+                    : 'Silent'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              {AMBIENT_TRACKS.map((tr) => {
+                const selected = ambientTrack === tr.id;
+                return (
+                  <button
+                    key={tr.id}
+                    type="button"
+                    onClick={() => handleSelectTrack(tr.id)}
+                    className={`p-2.5 rounded-md border text-start transition-colors cursor-pointer ${
+                      selected
+                        ? 'border-[#38D4FF] bg-[#00A3FF]/20 text-[#F4FBFF]'
+                        : 'border-[#18437C] bg-[#030B1B] text-[#8CC2E8] hover:text-white hover:border-[#38D4FF]/50'
+                    }`}
+                  >
+                    <p className="text-xs font-bold truncate">
+                      {lang === 'ar' ? tr.labelAr : tr.labelEn}
+                    </p>
+                    <p className="text-[10px] text-[#6FA0CC] truncate mt-0.5">
+                      {lang === 'ar' ? tr.descAr : tr.descEn}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+
+            {ambientTrack !== 'off' && (
+              <div className="flex items-center gap-3 pt-1">
+                {ambientVolume === 0 ? (
+                  <VolumeX className="w-4 h-4 text-[#6FA0CC] shrink-0" />
+                ) : (
+                  <Volume2 className="w-4 h-4 text-[#38D4FF] shrink-0" />
+                )}
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={ambientVolume}
+                  onChange={(e) => handleVolumeChange(Number(e.target.value))}
+                  aria-label={lang === 'ar' ? 'مستوى الصوت المحيطي' : 'Ambient volume'}
+                  className="flex-1 accent-[#38D4FF] cursor-pointer"
+                />
+                <span className="font-mono text-xs text-[#C6E8FF] w-10 text-end tabular-nums">
+                  {ambientVolume}%
+                </span>
+              </div>
             )}
           </div>
         </section>

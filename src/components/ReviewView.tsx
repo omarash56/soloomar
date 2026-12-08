@@ -185,7 +185,7 @@ export function ReviewView() {
     return events.sort((a, b) => b.timestamp.localeCompare(a.timestamp)).slice(0, 12);
   }, [quests, focusSessions, rewardHistory, copy, lang]);
 
-  const attrKeys: AttributeKey[] = ['academic', 'physical', 'skills', 'discipline'];
+  const attrKeys: AttributeKey[] = ['academic', 'physical', 'skills', 'discipline', 'perception'];
   const totalAttrXp = Math.max(
     1,
     attrKeys.reduce((acc, k) => acc + player.attributes[k].totalXp, 0)

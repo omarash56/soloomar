@@ -21,7 +21,7 @@ import { getCopy } from '../lib/i18n';
 import { ATTRIBUTE_META } from '../lib/progression';
 import type { AttributeKey, KnowledgeNote } from '../types/system';
 
-const ATTRIBUTES: AttributeKey[] = ['academic', 'physical', 'skills', 'discipline'];
+const ATTRIBUTES: AttributeKey[] = ['academic', 'physical', 'skills', 'discipline', 'perception'];
 
 /** Lightweight safe Notion-like block renderer with interactive checkboxes */
 function NotionBlockPreview({

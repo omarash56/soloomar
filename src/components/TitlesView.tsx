@@ -1,14 +1,17 @@
 import React from 'react';
-import { Award, Check, Lock, Sparkles } from 'lucide-react';
+import { Award, Check, Lock, Sparkles, Zap } from 'lucide-react';
 import { useSystem } from '../context/SystemContext';
 import { getCopy } from '../lib/i18n';
 import {
   getNextRankTier,
   getRankTier,
+  getTitleById,
   MAX_LEVEL,
   RANK_TIERS,
   TITLES,
 } from '../lib/progression';
+import { getTitleBuff } from '../lib/systemMechanics';
+import { HunterLicenseCard } from './HunterLicenseCard';
 
 export function TitlesView() {
   const { state, equipTitle } = useSystem();
@@ -19,15 +22,40 @@ export function TitlesView() {
   const earnedQuestTitles = player.customTitles ?? [];
   const currentTier = getRankTier(player.rank);
   const nextTier = getNextRankTier(player.rank);
+  const equippedTitle = getTitleById(player.equippedTitleId, earnedQuestTitles);
+  const equippedBuff = getTitleBuff(equippedTitle);
   const overallProgressPct = Math.min(100, Math.round((player.level / MAX_LEVEL) * 100));
   const levelsToNext = nextTier ? Math.max(0, nextTier.minLevel - player.level) : 0;
 
   return (
     <div className="space-y-8">
-      <div className="space-y-1">
-        <h2 className="text-2xl font-extrabold text-[#E8FAFF] sys-text-glow">{copy.titles.title}</h2>
-        <p className="text-sm text-[#8CC2E8]">{copy.titles.subtitle}</p>
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="space-y-1">
+          <h2 className="text-2xl font-extrabold text-[#E8FAFF] sys-text-glow">{copy.titles.title}</h2>
+          <p className="text-sm text-[#8CC2E8]">{copy.titles.subtitle}</p>
+        </div>
+
+        <div className="sys-panel rounded-md px-4 py-2.5 flex items-center gap-3 text-xs">
+          <Zap className="w-4 h-4 text-[#38D4FF] shrink-0" />
+          <div className="min-w-0">
+            <span className="text-[#8CC2E8]">
+              {lang === 'ar' ? 'التعزيز النشط من اللقب:' : 'Active Title Buff:'}{' '}
+            </span>
+            <span className="font-bold" style={{ color: equippedTitle.accentColor }}>
+              [{lang === 'ar' ? equippedTitle.nameAr : equippedTitle.nameEn}]
+            </span>
+            <span aria-hidden="true" className="text-[#4B82B8] mx-1.5">
+              ·
+            </span>
+            <span className="font-mono font-semibold text-[#4ADE80]">
+              {lang === 'ar' ? equippedBuff.labelAr : equippedBuff.labelEn}
+            </span>
+          </div>
+        </div>
       </div>
+
+      {/* #11 Hunter Re-Evaluation & Downloadable License Card */}
+      <HunterLicenseCard />
 
       {/* Rank Ladder (E: 1-10 -> D: 11-20 -> ... -> SSS: 91-100) */}
       <section className="space-y-4">
@@ -173,6 +201,7 @@ export function TitlesView() {
               const equipped = player.equippedTitleId === title.id;
               const name = lang === 'ar' ? title.nameAr : title.nameEn;
               const desc = lang === 'ar' ? title.descriptionAr : title.descriptionEn;
+              const buff = getTitleBuff(title);
 
               return (
                 <div
@@ -190,6 +219,9 @@ export function TitlesView() {
                       [{name}]
                     </h4>
                     <p className="text-sm text-[#9CCAF0] leading-relaxed">{desc}</p>
+                    <p className="text-xs font-mono font-semibold text-[#4ADE80]">
+                      ⚡ {lang === 'ar' ? buff.labelAr : buff.labelEn}
+                    </p>
                     {title.sourceQuestTitle && (
                       <p className="text-xs text-[#7EA8D6] truncate">
                         {copy.titles.fromQuest}: {title.sourceQuestTitle}
@@ -205,7 +237,7 @@ export function TitlesView() {
                       type="button"
                       disabled={equipped}
                       onClick={() => equipTitle(title.id)}
-                      className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-bold transition-colors ${
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-bold transition-colors whitespace-nowrap ${
                         equipped
                           ? 'bg-[#07213E] border border-[#38D4FF]/50 text-[#38D4FF] cursor-default'
                           : 'sys-btn-primary cursor-pointer'
@@ -241,6 +273,7 @@ export function TitlesView() {
             const name = lang === 'ar' ? title.nameAr : title.nameEn;
             const desc = lang === 'ar' ? title.descriptionAr : title.descriptionEn;
             const req = lang === 'ar' ? title.requirementAr : title.requirementEn;
+            const buff = getTitleBuff(title);
 
             return (
               <div
@@ -262,6 +295,9 @@ export function TitlesView() {
                     {!unlocked && <Lock className="w-4 h-4 text-[#567AA5] shrink-0" />}
                   </div>
                   <p className="text-sm text-[#9CCAF0] leading-relaxed">{desc}</p>
+                  <p className="text-xs font-mono font-semibold text-[#38D4FF]">
+                    ⚡ {lang === 'ar' ? buff.labelAr : buff.labelEn}
+                  </p>
                   <p className="text-xs text-[#7EA8D6] pt-1">{req}</p>
                 </div>
 
@@ -274,7 +310,7 @@ export function TitlesView() {
                       type="button"
                       disabled={equipped}
                       onClick={() => equipTitle(title.id)}
-                      className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-bold transition-colors ${
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-bold transition-colors whitespace-nowrap ${
                         equipped
                           ? 'bg-[#07213E] border border-[#38D4FF]/50 text-[#38D4FF] cursor-default'
                           : 'sys-btn-primary cursor-pointer'

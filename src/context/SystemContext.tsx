@@ -2,25 +2,34 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import type {
   AttributeKey,
   CelebrationEvent,
+  DailyProtocolHabit,
+  DailyProtocolLog,
   DailyRitualRecord,
   DailySystemChallengeLog,
   DifficultyKey,
+  EmergencyQuest,
   FocusSession,
+  InventoryItemId,
+  JobClassKey,
   KnowledgeNote,
   Language,
   PriorityKey,
   Quest,
   QuickInboxItem,
+  RandomBoxOutcome,
   RealmTheme,
   RealWorldReward,
   RewardRedemption,
   SavedRoadmap,
+  ShadowSoldier,
+  SkillId,
   SystemChallenge,
   SystemState,
   TitleDefinition,
   TrialRecord,
 } from '../types/system';
 import {
+  ABILITY_POINTS_PER_LEVEL,
   addDaysToDateKey,
   applyXpToPlayer,
   ATTRIBUTE_META,
@@ -32,10 +41,24 @@ import {
   evaluateUnlockedTitles,
   getLocalDateKey,
   getRankForLevel,
+  getTitleById,
   getXpRequiredForLevel,
   MAX_LEVEL,
   xpToGold,
 } from '../lib/progression';
+import {
+  computeEffectiveMultipliers,
+  createDefaultProtocolHabits,
+  createInitialInventory,
+  HIDDEN_QUESTS,
+  isIsoActive,
+  JOB_CHANGE_MIN_LEVEL,
+  PENALTY_REDEMPTION_POOL,
+  rollRandomBox,
+  SHADOW_GRADES,
+  SKILL_DEFS,
+  SYSTEM_SHOP_ITEMS,
+} from '../lib/systemMechanics';
 import {
   DAILY_SYSTEM_CHALLENGE_LIMIT,
   pickNonRepeatingChallengeTemplate,
@@ -139,6 +162,48 @@ interface SystemContextValue {
   updateKnowledgeNote: (id: string, updates: Partial<KnowledgeNoteInput>) => void;
   deleteKnowledgeNote: (id: string) => void;
   togglePinKnowledgeNote: (id: string) => void;
+  // #1 Daily Protocol & Penalty Zone
+  todayProtocolLog: DailyProtocolLog;
+  toggleProtocolHabit: (habitId: string) => void;
+  addProtocolHabit: (input: Omit<DailyProtocolHabit, 'id'>) => void;
+  deleteProtocolHabit: (habitId: string) => void;
+  activateSafeRestDay: () => boolean;
+  clearPenaltyZone: (method: 'redemption' | 'gold' | 'pass') => boolean;
+  triggerPenaltyZonePreview: () => void;
+  // #3 Ability Points
+  allocateAbilityPoint: (attr: AttributeKey, count?: number) => boolean;
+  // #4 System Shop, Inventory & Random Boxes
+  buySystemItem: (itemId: InventoryItemId) => boolean;
+  useInventoryItem: (
+    itemId: InventoryItemId
+  ) => { ok: boolean; outcome?: RandomBoxOutcome; messageAr: string; messageEn: string };
+  // #5 Job Change Quest
+  startJobChangeTrial: () => void;
+  completeJobChange: (chosenClass: JobClassKey) => void;
+  // #6 Emergency Quests
+  startEmergencyQuest: (params: {
+    title: string;
+    description?: string;
+    category: AttributeKey;
+    durationMinutes: number;
+  }) => EmergencyQuest;
+  completeEmergencyQuest: () => void;
+  abandonEmergencyQuest: () => void;
+  // #7 Shadow Army ("ARISE")
+  extractShadow: (params: {
+    name: string;
+    originTitle: string;
+    category: AttributeKey;
+    questId?: string;
+  }) => ShadowSoldier;
+  upgradeShadow: (shadowId: string) => boolean;
+  renameShadow: (shadowId: string, newName: string) => void;
+  dismissShadow: (shadowId: string) => void;
+  // #10 Skills & Rune Stones
+  shatterRuneStone: (
+    targetSkillId?: SkillId
+  ) => { ok: boolean; skillId?: SkillId; unlockedNew?: boolean; messageAr: string; messageEn: string };
+  activateSkill: (skillId: SkillId) => { ok: boolean; messageAr: string; messageEn: string };
   exportStateJson: () => string;
   importStateJson: (raw: string) => boolean;
   resetAllData: () => void;
@@ -188,9 +253,15 @@ function hydrateState(parsed: Partial<SystemState>): SystemState {
         parsed.player.realm === 'void'
           ? parsed.player.realm
           : 'abyssal',
+      jobClass: parsed.player.jobClass ?? 'none',
+      abilityPoints:
+        typeof parsed.player.abilityPoints === 'number'
+          ? Math.max(0, Math.floor(parsed.player.abilityPoints))
+          : Math.max(5, (mergedLevel - 1) * ABILITY_POINTS_PER_LEVEL + 5),
       attributes: {
         ...fallback.player.attributes,
         ...(parsed.player.attributes ?? {}),
+        perception: parsed.player.attributes?.perception ?? fallback.player.attributes.perception,
       },
     },
     quests: Array.isArray(parsed.quests) ? parsed.quests : [],
@@ -212,7 +283,96 @@ function hydrateState(parsed: Partial<SystemState>): SystemState {
     rewards: Array.isArray(parsed.rewards) ? parsed.rewards : createDefaultRewards(mergedLang),
     rewardHistory: Array.isArray(parsed.rewardHistory) ? parsed.rewardHistory : [],
     knowledgeNotes: Array.isArray(parsed.knowledgeNotes) ? parsed.knowledgeNotes : [],
+    protocolHabits:
+      Array.isArray(parsed.protocolHabits) && parsed.protocolHabits.length > 0
+        ? parsed.protocolHabits
+        : createDefaultProtocolHabits(),
+    protocolLogsByDate:
+      parsed.protocolLogsByDate && typeof parsed.protocolLogsByDate === 'object'
+        ? parsed.protocolLogsByDate
+        : {},
+    penaltyZone: parsed.penaltyZone
+      ? { ...fallback.penaltyZone, ...parsed.penaltyZone }
+      : fallback.penaltyZone,
+    inventory: parsed.inventory
+      ? { ...createInitialInventory(), ...parsed.inventory }
+      : createInitialInventory(),
+    activeBuffs:
+      parsed.activeBuffs && typeof parsed.activeBuffs === 'object' ? parsed.activeBuffs : {},
+    jobChange: parsed.jobChange
+      ? {
+          ...fallback.jobChange,
+          ...parsed.jobChange,
+          unlocked: parsed.jobChange.unlocked || mergedLevel >= JOB_CHANGE_MIN_LEVEL,
+        }
+      : {
+          ...fallback.jobChange,
+          unlocked: mergedLevel >= JOB_CHANGE_MIN_LEVEL,
+          chosenClass: parsed.player.jobClass ?? 'none',
+        },
+    unlockedHiddenQuestIds: Array.isArray(parsed.unlockedHiddenQuestIds)
+      ? parsed.unlockedHiddenQuestIds
+      : [],
+    emergencyQuest: parsed.emergencyQuest ?? null,
+    emergencyHistoryCount:
+      typeof parsed.emergencyHistoryCount === 'number' ? parsed.emergencyHistoryCount : 0,
+    shadows: Array.isArray(parsed.shadows) ? parsed.shadows : [],
+    skills: parsed.skills
+      ? {
+          unlockedActiveSkills: Array.isArray(parsed.skills.unlockedActiveSkills)
+            ? parsed.skills.unlockedActiveSkills
+            : [],
+          skillBonusLevels: parsed.skills.skillBonusLevels ?? {},
+          cooldownUntil: parsed.skills.cooldownUntil ?? {},
+        }
+      : fallback.skills,
+    lastCheckedDateKey: parsed.lastCheckedDateKey ?? getLocalDateKey(),
   };
+}
+
+function evaluateHiddenQuestsOnState(
+  nextState: SystemState,
+  eventsOut: CelebrationEvent[]
+): SystemState {
+  const already = new Set(nextState.unlockedHiddenQuestIds);
+  let stateCursor = nextState;
+  const newlyAdded: string[] = [];
+
+  for (const hq of HIDDEN_QUESTS) {
+    if (already.has(hq.id)) continue;
+    if (hq.check(stateCursor)) {
+      already.add(hq.id);
+      newlyAdded.push(hq.id);
+      const { updatedPlayer } = applyXpToPlayer(stateCursor.player, hq.xpReward, 'perception', false);
+      stateCursor = {
+        ...stateCursor,
+        player: {
+          ...updatedPlayer,
+          gold: updatedPlayer.gold + hq.goldReward,
+        },
+        inventory: hq.grantsBlessedBox
+          ? {
+              ...stateCursor.inventory,
+              blessed_box: (stateCursor.inventory.blessed_box ?? 0) + 1,
+            }
+          : stateCursor.inventory,
+        unlockedHiddenQuestIds: Array.from(already),
+      };
+      eventsOut.push({
+        id: `evt-hq-${hq.id}-${Date.now()}`,
+        type: 'hidden_quest',
+        hiddenQuestId: hq.id,
+        hiddenQuestNameAr: hq.nameAr,
+        hiddenQuestNameEn: hq.nameEn,
+        hiddenQuestDescAr: hq.descAr,
+        hiddenQuestDescEn: hq.descEn,
+        xpAwarded: hq.xpReward,
+        goldAwarded: hq.goldReward,
+      });
+    }
+  }
+
+  return newlyAdded.length > 0 ? stateCursor : nextState;
 }
 
 function loadInitialState(): SystemState {
@@ -252,6 +412,41 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     document.documentElement.dataset.realm = state.player.realm;
   }, [state.player.realm]);
+
+  // #1 Automatic day rollover check for Penalty Zone (when yesterday's quota & protocol were missed)
+  useEffect(() => {
+    if (!state.player.awakened) return;
+    const todayKey = getLocalDateKey();
+    const lastChecked = state.lastCheckedDateKey;
+    if (lastChecked && lastChecked < todayKey) {
+      const yesterdayKey = addDaysToDateKey(todayKey, -1);
+      const yActivity = state.activityByDate[yesterdayKey];
+      const yProto = state.protocolLogsByDate[yesterdayKey];
+      const hadProtectedRest = Boolean(yProto?.isSafeRestDay) || isIsoActive(state.activeBuffs.stealthShieldUntil);
+      const metQuota = (yActivity?.questsCompleted ?? 0) >= state.player.dailyQuota;
+      const metProtocol = Boolean(yProto?.rewardClaimed);
+
+      setState((prev) => {
+        if (prev.lastCheckedDateKey === todayKey) return prev;
+        const shouldTriggerPenalty = !hadProtectedRest && !metQuota && !metProtocol && !prev.penaltyZone.active;
+        const pick = PENALTY_REDEMPTION_POOL[Math.floor(Math.random() * PENALTY_REDEMPTION_POOL.length)];
+        return {
+          ...prev,
+          lastCheckedDateKey: todayKey,
+          penaltyZone: shouldTriggerPenalty
+            ? {
+                ...prev.penaltyZone,
+                active: true,
+                triggeredDateKey: todayKey,
+                missedDateKey: yesterdayKey,
+                redemptionTaskAr: pick.ar,
+                redemptionTaskEn: pick.en,
+              }
+            : prev.penaltyZone,
+        };
+      });
+    }
+  }, [state.player.awakened, state.lastCheckedDateKey, state.activityByDate, state.protocolLogsByDate, state.activeBuffs.stealthShieldUntil, state.player.dailyQuota]);
 
   const dismissCelebration = useCallback(() => {
     setCelebrationQueue((prev) => prev.slice(1));
@@ -414,9 +609,13 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
         ),
       };
 
+      const equippedTitle = getTitleById(prev.player.equippedTitleId, prev.player.customTitles);
+      const mult = computeEffectiveMultipliers(prev, target.category, 'challenge', equippedTitle);
+      const effectiveXp = Math.max(10, Math.round(target.xpReward * mult.xpMultiplier));
+
       const { updatedPlayer, leveledUp, rankedUp, previousLevel, previousRank } = applyXpToPlayer(
         prev.player,
-        target.xpReward,
+        effectiveXp,
         target.category,
         true
       );
@@ -433,7 +632,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
         [todayKey]: {
           ...prevDay,
           questsCompleted: prevDay.questsCompleted + 1,
-          xpEarned: prevDay.xpEarned + target.xpReward,
+          xpEarned: prevDay.xpEarned + effectiveXp,
         },
       };
 
@@ -453,6 +652,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
         accentColor: ATTRIBUTE_META[target.category].color,
         isEarnedFromQuest: true,
         sourceQuestTitle: prev.player.language === 'ar' ? target.titleAr : target.titleEn,
+        sourceCategory: target.category,
         unlockedAt: completedAt,
       };
 
@@ -471,13 +671,15 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
       const newlyUnlockedMilestones = milestoneTitles.filter((t) => !prevTitles.has(t));
 
       if (leveledUp) {
+        const gainedLevels = updatedPlayer.level - previousLevel;
         newEvents.push({
           id: `evt-chlv-${Date.now()}`,
           type: 'level_up',
           previousLevel,
           newLevel: updatedPlayer.level,
-          levelsGained: updatedPlayer.level - previousLevel,
-          xpAwarded: target.xpReward,
+          levelsGained: gainedLevels,
+          abilityPointsGained: gainedLevels * ABILITY_POINTS_PER_LEVEL,
+          xpAwarded: effectiveXp,
         });
       }
       if (rankedUp) {
@@ -511,9 +713,9 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
         playSystemSound('pass', prev.player.soundEnabled);
       }
 
-      const goldEarned = xpToGold(target.xpReward);
+      const goldEarned = Math.round(xpToGold(effectiveXp) * mult.goldMultiplier);
 
-      return {
+      const candidate: SystemState = {
         ...prev,
         player: {
           ...updatedPlayer,
@@ -521,12 +723,21 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
           customTitles: nextCustomTitles,
           unlockedTitleIds: Array.from(allUnlockedSet),
         },
+        jobChange: {
+          ...prev.jobChange,
+          unlocked: prev.jobChange.unlocked || updatedPlayer.level >= JOB_CHANGE_MIN_LEVEL,
+          questsDuringTrial: prev.jobChange.trialActive
+            ? prev.jobChange.questsDuringTrial + 1
+            : prev.jobChange.questsDuringTrial,
+        },
         activityByDate: updatedActivityByDate,
         systemChallengesByDate: {
           ...prev.systemChallengesByDate,
           [todayKey]: updatedLog,
         },
       };
+
+      return evaluateHiddenQuestsOnState(candidate, newEvents);
     });
 
     if (newEvents.length > 0) {
@@ -695,11 +906,17 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
         accentColor: trial.score >= 90 ? '#4ADE80' : ATTRIBUTE_META[target.category].color,
         isEarnedFromQuest: true,
         sourceQuestTitle: target.title,
+        sourceCategory: target.category,
         unlockedAt: completedAt,
       };
 
+      const equippedTitle = getTitleById(prev.player.equippedTitleId, prev.player.customTitles);
+      const mult = computeEffectiveMultipliers(prev, target.category, 'quest', equippedTitle);
+      const finalAwardedXp = Math.max(10, Math.round(trial.awardedXp * mult.xpMultiplier));
+
       const enrichedTrial: TrialRecord = {
         ...trial,
+        awardedXp: finalAwardedXp,
         earnedTitleId: questTitleDef.id,
         earnedTitleAr: questTitleDef.nameAr,
         earnedTitleEn: questTitleDef.nameEn,
@@ -718,7 +935,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
 
       const { updatedPlayer, leveledUp, rankedUp, previousLevel, previousRank } = applyXpToPlayer(
         prev.player,
-        trial.awardedXp,
+        finalAwardedXp,
         target.category,
         true
       );
@@ -735,7 +952,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
         [todayKey]: {
           ...prevDay,
           questsCompleted: prevDay.questsCompleted + 1,
-          xpEarned: prevDay.xpEarned + trial.awardedXp,
+          xpEarned: prevDay.xpEarned + finalAwardedXp,
         },
       };
 
@@ -754,13 +971,15 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
       const allUnlockedIds = Array.from(new Set([...nextMilestoneTitles, questTitleDef.id]));
 
       if (leveledUp) {
+        const gainedLevels = updatedPlayer.level - previousLevel;
         newEvents.push({
           id: `evt-lv-${Date.now()}`,
           type: 'level_up',
           previousLevel,
           newLevel: updatedPlayer.level,
-          levelsGained: updatedPlayer.level - previousLevel,
-          xpAwarded: trial.awardedXp,
+          levelsGained: gainedLevels,
+          abilityPointsGained: gainedLevels * ABILITY_POINTS_PER_LEVEL,
+          xpAwarded: finalAwardedXp,
         });
       }
       if (rankedUp) {
@@ -788,13 +1007,46 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
         });
       }
 
+      // #7 & #10 Boss / Hard quest drops: Shadow Extraction prompt + Rune Stone / Blessed Box drop on Boss
+      const isBoss = target.difficulty === 'boss';
+      const isHard = target.difficulty === 'hard';
+      if (isBoss || isHard) {
+        newEvents.push({
+          id: `evt-sh-${questId}-${Date.now() + 4}`,
+          type: 'shadow_ready',
+          sourceQuestId: target.id,
+          sourceQuestTitle: target.title,
+          sourceCategory: target.category,
+        });
+      }
+
       if (leveledUp || rankedUp) {
         playSystemSound('level_up', prev.player.soundEnabled);
       } else {
         playSystemSound('pass', prev.player.soundEnabled);
       }
 
-      const goldEarned = xpToGold(trial.awardedXp);
+      const goldEarned = Math.round(xpToGold(finalAwardedXp) * mult.goldMultiplier);
+
+      // Boss quests drop 1 Rune Stone + 1 Blessed Box; hitting daily quota drops 1 Random Box
+      const crossedQuotaToday =
+        prevDay.questsCompleted < prev.player.dailyQuota &&
+        prevDay.questsCompleted + 1 >= prev.player.dailyQuota;
+
+      const nextInventory = {
+        ...prev.inventory,
+        ...(isBoss
+          ? {
+              rune_stone: (prev.inventory.rune_stone ?? 0) + 1,
+              blessed_box: (prev.inventory.blessed_box ?? 0) + 1,
+            }
+          : {}),
+        ...(crossedQuotaToday
+          ? {
+              random_box: (prev.inventory.random_box ?? 0) + 1,
+            }
+          : {}),
+      };
 
       const nextNotes = saveToVault
         ? [
@@ -814,7 +1066,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
           ]
         : prev.knowledgeNotes;
 
-      return {
+      const candidate: SystemState = {
         ...prev,
         player: {
           ...updatedPlayer,
@@ -822,10 +1074,20 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
           customTitles: nextCustomTitles,
           unlockedTitleIds: allUnlockedIds,
         },
+        inventory: nextInventory,
+        jobChange: {
+          ...prev.jobChange,
+          unlocked: prev.jobChange.unlocked || updatedPlayer.level >= JOB_CHANGE_MIN_LEVEL,
+          questsDuringTrial: prev.jobChange.trialActive
+            ? prev.jobChange.questsDuringTrial + 1
+            : prev.jobChange.questsDuringTrial,
+        },
         quests: updatedQuests,
         activityByDate: updatedActivityByDate,
         knowledgeNotes: nextNotes,
       };
+
+      return evaluateHiddenQuestsOnState(candidate, newEvents);
     });
 
     if (newEvents.length > 0) {
@@ -883,7 +1145,11 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
     questTitle?: string;
   }): number => {
     const mins = Math.max(1, Math.round(params.durationMinutes));
-    const xpEarned = mins * 2;
+    const baseXp = mins * 2;
+    const snap = stateRef.current;
+    const snapTitle = getTitleById(snap.player.equippedTitleId, snap.player.customTitles);
+    const snapMult = computeEffectiveMultipliers(snap, params.category, 'focus', snapTitle);
+    const xpEarned = Math.max(2, Math.round(baseXp * snapMult.xpMultiplier));
     const newEvents: CelebrationEvent[] = [];
 
     setState((prev) => {
@@ -933,12 +1199,14 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
       const newlyUnlocked = nextTitles.filter((t) => !prevTitles.has(t));
 
       if (leveledUp) {
+        const gainedLevels = updatedPlayer.level - previousLevel;
         newEvents.push({
           id: `evt-flv-${Date.now()}`,
           type: 'level_up',
           previousLevel,
           newLevel: updatedPlayer.level,
-          levelsGained: updatedPlayer.level - previousLevel,
+          levelsGained: gainedLevels,
+          abilityPointsGained: gainedLevels * ABILITY_POINTS_PER_LEVEL,
           xpAwarded: xpEarned,
         });
       }
@@ -964,18 +1232,27 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
         playSystemSound('focus_done', prev.player.soundEnabled);
       }
 
-      const goldEarned = xpToGold(xpEarned);
+      const goldEarned = Math.round(xpToGold(xpEarned) * snapMult.goldMultiplier);
 
-      return {
+      const candidate: SystemState = {
         ...prev,
         player: {
           ...updatedPlayer,
           gold: updatedPlayer.gold + goldEarned,
           unlockedTitleIds: nextTitles,
         },
+        jobChange: {
+          ...prev.jobChange,
+          unlocked: prev.jobChange.unlocked || updatedPlayer.level >= JOB_CHANGE_MIN_LEVEL,
+          focusDuringTrial: prev.jobChange.trialActive
+            ? prev.jobChange.focusDuringTrial + 1
+            : prev.jobChange.focusDuringTrial,
+        },
         focusSessions: updatedSessions,
         activityByDate: updatedActivityByDate,
       };
+
+      return evaluateHiddenQuestsOnState(candidate, newEvents);
     });
 
     if (newEvents.length > 0) {
@@ -1409,6 +1686,802 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  // ==========================================================================
+  // #1 DAILY PROTOCOL HABITS & PENALTY ZONE
+  // ==========================================================================
+  const toggleProtocolHabit = (habitId: string) => {
+    const today = getLocalDateKey();
+    const newEvents: CelebrationEvent[] = [];
+
+    setState((prev) => {
+      const log: DailyProtocolLog = prev.protocolLogsByDate[today] ?? {
+        dateKey: today,
+        completedHabitIds: [],
+        rewardClaimed: false,
+      };
+      const exists = log.completedHabitIds.includes(habitId);
+      const nextIds = exists
+        ? log.completedHabitIds.filter((id) => id !== habitId)
+        : [...log.completedHabitIds, habitId];
+
+      const allDone =
+        prev.protocolHabits.length > 0 &&
+        prev.protocolHabits.every((h) => nextIds.includes(h.id));
+      const shouldClaimNow = allDone && !log.rewardClaimed;
+
+      let nextPlayer = prev.player;
+      let nextInventory = prev.inventory;
+      let nextActivity = prev.activityByDate;
+
+      if (shouldClaimNow) {
+        const equippedTitle = getTitleById(prev.player.equippedTitleId, prev.player.customTitles);
+        const mult = computeEffectiveMultipliers(prev, 'discipline', 'protocol', equippedTitle);
+        const bonusXp = Math.round(80 * mult.xpMultiplier);
+        const bonusGold = Math.round(50 * mult.goldMultiplier);
+
+        const { updatedPlayer, leveledUp, rankedUp, previousLevel, previousRank } = applyXpToPlayer(
+          prev.player,
+          bonusXp,
+          'discipline',
+          false
+        );
+        nextPlayer = { ...updatedPlayer, gold: updatedPlayer.gold + bonusGold };
+        nextInventory = {
+          ...prev.inventory,
+          random_box: (prev.inventory.random_box ?? 0) + 1,
+        };
+        const prevDay = prev.activityByDate[today] ?? {
+          dateKey: today,
+          questsCompleted: 0,
+          focusMinutes: 0,
+          xpEarned: 0,
+        };
+        nextActivity = {
+          ...prev.activityByDate,
+          [today]: { ...prevDay, xpEarned: prevDay.xpEarned + bonusXp },
+        };
+
+        if (leveledUp) {
+          const gained = updatedPlayer.level - previousLevel;
+          newEvents.push({
+            id: `evt-plv-${Date.now()}`,
+            type: 'level_up',
+            previousLevel,
+            newLevel: updatedPlayer.level,
+            levelsGained: gained,
+            abilityPointsGained: gained * ABILITY_POINTS_PER_LEVEL,
+            xpAwarded: bonusXp,
+          });
+        }
+        if (rankedUp) {
+          newEvents.push({
+            id: `evt-prk-${Date.now() + 1}`,
+            type: 'rank_up',
+            previousRank,
+            newRank: updatedPlayer.rank,
+          });
+        }
+        playSystemSound('level_up', prev.player.soundEnabled);
+      } else {
+        playSystemSound('select', prev.player.soundEnabled);
+      }
+
+      const candidate: SystemState = {
+        ...prev,
+        player: nextPlayer,
+        inventory: nextInventory,
+        activityByDate: nextActivity,
+        protocolLogsByDate: {
+          ...prev.protocolLogsByDate,
+          [today]: {
+            ...log,
+            completedHabitIds: nextIds,
+            rewardClaimed: log.rewardClaimed || shouldClaimNow,
+          },
+        },
+      };
+
+      return evaluateHiddenQuestsOnState(candidate, newEvents);
+    });
+
+    if (newEvents.length > 0) {
+      setCelebrationQueue((q) => [...q, ...newEvents]);
+    }
+  };
+
+  const addProtocolHabit = (input: Omit<DailyProtocolHabit, 'id'>) => {
+    const habit: DailyProtocolHabit = {
+      ...input,
+      id: `proto-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+    };
+    setState((prev) => ({
+      ...prev,
+      protocolHabits: [...prev.protocolHabits, habit],
+    }));
+  };
+
+  const deleteProtocolHabit = (habitId: string) => {
+    setState((prev) => ({
+      ...prev,
+      protocolHabits: prev.protocolHabits.filter((h) => h.id !== habitId),
+    }));
+  };
+
+  const activateSafeRestDay = (): boolean => {
+    const today = getLocalDateKey();
+    const snap = stateRef.current;
+    if ((snap.inventory.status_recovery ?? 0) <= 0) return false;
+
+    setState((prev) => {
+      if ((prev.inventory.status_recovery ?? 0) <= 0) return prev;
+      const log: DailyProtocolLog = prev.protocolLogsByDate[today] ?? {
+        dateKey: today,
+        completedHabitIds: [],
+        rewardClaimed: false,
+      };
+      return {
+        ...prev,
+        inventory: {
+          ...prev.inventory,
+          status_recovery: prev.inventory.status_recovery - 1,
+        },
+        penaltyZone: { ...prev.penaltyZone, active: false },
+        protocolLogsByDate: {
+          ...prev.protocolLogsByDate,
+          [today]: { ...log, isSafeRestDay: true },
+        },
+      };
+    });
+    playSystemSound('pass', snap.player.soundEnabled);
+    return true;
+  };
+
+  const clearPenaltyZone = (method: 'redemption' | 'gold' | 'pass'): boolean => {
+    const snap = stateRef.current;
+    if (method === 'gold' && snap.player.gold < 60) return false;
+    if (method === 'pass' && (snap.inventory.status_recovery ?? 0) <= 0) return false;
+    const newEvents: CelebrationEvent[] = [];
+
+    setState((prev) => {
+      if (method === 'gold' && prev.player.gold < 60) return prev;
+      if (method === 'pass' && (prev.inventory.status_recovery ?? 0) <= 0) return prev;
+
+      const candidate: SystemState = {
+        ...prev,
+        player: {
+          ...prev.player,
+          gold: method === 'gold' ? prev.player.gold - 60 : prev.player.gold + (method === 'redemption' ? 25 : 0),
+        },
+        inventory:
+          method === 'pass'
+            ? { ...prev.inventory, status_recovery: prev.inventory.status_recovery - 1 }
+            : prev.inventory,
+        penaltyZone: {
+          ...prev.penaltyZone,
+          active: false,
+          survivedCount: prev.penaltyZone.survivedCount + (method === 'redemption' ? 1 : 0),
+        },
+      };
+      return evaluateHiddenQuestsOnState(candidate, newEvents);
+    });
+
+    playSystemSound('pass', snap.player.soundEnabled);
+    if (newEvents.length > 0) {
+      setCelebrationQueue((q) => [...q, ...newEvents]);
+    }
+    return true;
+  };
+
+  const triggerPenaltyZonePreview = () => {
+    const today = getLocalDateKey();
+    const pick = PENALTY_REDEMPTION_POOL[Math.floor(Math.random() * PENALTY_REDEMPTION_POOL.length)];
+    setState((prev) => ({
+      ...prev,
+      penaltyZone: {
+        ...prev.penaltyZone,
+        active: true,
+        triggeredDateKey: today,
+        missedDateKey: addDaysToDateKey(today, -1),
+        redemptionTaskAr: pick.ar,
+        redemptionTaskEn: pick.en,
+      },
+    }));
+    playSystemSound('fail', stateRef.current.player.soundEnabled);
+  };
+
+  // ==========================================================================
+  // #3 ALLOCATE ABILITY POINTS
+  // ==========================================================================
+  const allocateAbilityPoint = (attr: AttributeKey, count = 1): boolean => {
+    const amount = Math.max(1, Math.floor(count));
+    if (stateRef.current.player.abilityPoints < amount) return false;
+
+    setState((prev) => {
+      if (prev.player.abilityPoints < amount) return prev;
+      const curAttr = prev.player.attributes[attr];
+      return {
+        ...prev,
+        player: {
+          ...prev.player,
+          abilityPoints: prev.player.abilityPoints - amount,
+          attributes: {
+            ...prev.player.attributes,
+            [attr]: {
+              ...curAttr,
+              allocatedPoints: (curAttr.allocatedPoints ?? 0) + amount,
+            },
+          },
+        },
+      };
+    });
+    playSystemSound('select', stateRef.current.player.soundEnabled);
+    return true;
+  };
+
+  // ==========================================================================
+  // #4 SYSTEM SHOP, INVENTORY & RANDOM BOXES
+  // ==========================================================================
+  const buySystemItem = (itemId: InventoryItemId): boolean => {
+    const itemDef = SYSTEM_SHOP_ITEMS.find((i) => i.id === itemId);
+    if (!itemDef || stateRef.current.player.gold < itemDef.costGold) return false;
+
+    setState((prev) => {
+      if (prev.player.gold < itemDef.costGold) return prev;
+      return {
+        ...prev,
+        player: {
+          ...prev.player,
+          gold: prev.player.gold - itemDef.costGold,
+        },
+        inventory: {
+          ...prev.inventory,
+          [itemId]: (prev.inventory[itemId] ?? 0) + 1,
+        },
+      };
+    });
+    playSystemSound('pass', stateRef.current.player.soundEnabled);
+    return true;
+  };
+
+  const useInventoryItem = (
+    itemId: InventoryItemId
+  ): { ok: boolean; outcome?: RandomBoxOutcome; messageAr: string; messageEn: string } => {
+    const snap = stateRef.current;
+    if ((snap.inventory[itemId] ?? 0) <= 0) {
+      return {
+        ok: false,
+        messageAr: 'لا تملك هذا العنصر في المخزون حاليًا.',
+        messageEn: 'You do not own this item in your Inventory.',
+      };
+    }
+
+    if (itemId === 'random_box' || itemId === 'blessed_box') {
+      const outcome = rollRandomBox(itemId);
+      const newEvents: CelebrationEvent[] = [];
+      setState((prev) => {
+        if ((prev.inventory[itemId] ?? 0) <= 0) return prev;
+        const { updatedPlayer, leveledUp, rankedUp, previousLevel, previousRank } = applyXpToPlayer(
+          prev.player,
+          outcome.xpAwarded,
+          'perception',
+          false
+        );
+        if (leveledUp) {
+          const gained = updatedPlayer.level - previousLevel;
+          newEvents.push({
+            id: `evt-blv-${Date.now()}`,
+            type: 'level_up',
+            previousLevel,
+            newLevel: updatedPlayer.level,
+            levelsGained: gained,
+            abilityPointsGained: gained * ABILITY_POINTS_PER_LEVEL,
+            xpAwarded: outcome.xpAwarded,
+          });
+        }
+        if (rankedUp) {
+          newEvents.push({
+            id: `evt-brk-${Date.now() + 1}`,
+            type: 'rank_up',
+            previousRank,
+            newRank: updatedPlayer.rank,
+          });
+        }
+        const nextInv = {
+          ...prev.inventory,
+          [itemId]: prev.inventory[itemId] - 1,
+        };
+        if (outcome.itemAwarded) {
+          nextInv[outcome.itemAwarded] = (nextInv[outcome.itemAwarded] ?? 0) + 1;
+        }
+        return {
+          ...prev,
+          player: {
+            ...updatedPlayer,
+            gold: updatedPlayer.gold + outcome.goldAwarded,
+          },
+          inventory: nextInv,
+        };
+      });
+      playSystemSound('level_up', snap.player.soundEnabled);
+      if (newEvents.length > 0) setCelebrationQueue((q) => [...q, ...newEvents]);
+      return {
+        ok: true,
+        outcome,
+        messageAr: outcome.summaryAr,
+        messageEn: outcome.summaryEn,
+      };
+    }
+
+    if (itemId === 'xp_potion') {
+      const until = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
+      setState((prev) => ({
+        ...prev,
+        inventory: { ...prev.inventory, xp_potion: prev.inventory.xp_potion - 1 },
+        activeBuffs: { ...prev.activeBuffs, xpBoostUntil: until },
+      }));
+      playSystemSound('awaken', snap.player.soundEnabled);
+      return {
+        ok: true,
+        messageAr: 'تم تفعيل جرعة الخبرة (×1.5 XP) لمدة ساعتين!',
+        messageEn: 'XP Surge Potion (+50% XP) activated for 2 hours!',
+      };
+    }
+
+    if (itemId === 'gold_elixir') {
+      const until = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
+      setState((prev) => ({
+        ...prev,
+        inventory: { ...prev.inventory, gold_elixir: prev.inventory.gold_elixir - 1 },
+        activeBuffs: { ...prev.activeBuffs, goldBoostUntil: until },
+      }));
+      playSystemSound('awaken', snap.player.soundEnabled);
+      return {
+        ok: true,
+        messageAr: 'تم تفعيل إكسير الذهب (×1.5 ذهب) لمدة ساعتين!',
+        messageEn: 'Golden Elixir (+50% Gold) activated for 2 hours!',
+      };
+    }
+
+    if (itemId === 'status_recovery') {
+      activateSafeRestDay();
+      return {
+        ok: true,
+        messageAr: 'تم تفعيل «استعادة الحالة»: يومك اليوم محمي كـ يوم راحة آمن ورُفع أي عقاب.',
+        messageEn: 'Status Recovery activated: Today is protected as a Safe Rest Day and any Penalty is cleared.',
+      };
+    }
+
+    // rune_stone falls through to shatterRuneStone
+    const res = shatterRuneStone();
+    return { ok: res.ok, messageAr: res.messageAr, messageEn: res.messageEn };
+  };
+
+  // ==========================================================================
+  // #5 JOB CHANGE QUEST
+  // ==========================================================================
+  const startJobChangeTrial = () => {
+    setState((prev) => ({
+      ...prev,
+      jobChange: {
+        ...prev.jobChange,
+        unlocked: true,
+        trialActive: true,
+        trialStartedAt: new Date().toISOString(),
+        questsDuringTrial: 0,
+        focusDuringTrial: 0,
+      },
+    }));
+    playSystemSound('awaken', stateRef.current.player.soundEnabled);
+  };
+
+  const completeJobChange = (chosenClass: JobClassKey) => {
+    const newEvents: CelebrationEvent[] = [];
+    setState((prev) => {
+      const { updatedPlayer } = applyXpToPlayer(prev.player, 120, 'perception', false);
+      newEvents.push({
+        id: `evt-job-${Date.now()}`,
+        type: 'job_change',
+        jobClass: chosenClass,
+        xpAwarded: 120,
+      });
+      return {
+        ...prev,
+        player: {
+          ...updatedPlayer,
+          jobClass: chosenClass,
+          gold: updatedPlayer.gold + 100,
+        },
+        jobChange: {
+          ...prev.jobChange,
+          unlocked: true,
+          trialActive: false,
+          completedAt: new Date().toISOString(),
+          chosenClass,
+        },
+      };
+    });
+    playSystemSound('level_up', stateRef.current.player.soundEnabled);
+    if (newEvents.length > 0) setCelebrationQueue((q) => [...q, ...newEvents]);
+  };
+
+  // ==========================================================================
+  // #6 EMERGENCY QUESTS
+  // ==========================================================================
+  const startEmergencyQuest = (params: {
+    title: string;
+    description?: string;
+    category: AttributeKey;
+    durationMinutes: number;
+  }): EmergencyQuest => {
+    const mins = Math.max(5, Math.min(180, Math.round(params.durationMinutes)));
+    const now = Date.now();
+    const eq: EmergencyQuest = {
+      id: `emg-${now}`,
+      title: params.title.trim(),
+      description: (params.description ?? '').trim(),
+      category: params.category,
+      durationMinutes: mins,
+      startedAt: new Date(now).toISOString(),
+      expiresAt: new Date(now + mins * 60_000).toISOString(),
+      xpReward: Math.round(mins * 4), // 2x urgency XP
+      goldReward: Math.round(mins * 2.5),
+      status: 'active',
+    };
+    setState((prev) => ({
+      ...prev,
+      emergencyQuest: eq,
+    }));
+    playSystemSound('notify', stateRef.current.player.soundEnabled);
+    return eq;
+  };
+
+  const completeEmergencyQuest = () => {
+    const eq = stateRef.current.emergencyQuest;
+    if (!eq || eq.status !== 'active') return;
+    const expired = new Date(eq.expiresAt).getTime() < Date.now();
+    const awardedXp = expired ? Math.round(eq.xpReward * 0.5) : eq.xpReward;
+    const awardedGold = expired ? Math.round(eq.goldReward * 0.5) : eq.goldReward;
+    const newEvents: CelebrationEvent[] = [];
+
+    setState((prev) => {
+      if (!prev.emergencyQuest) return prev;
+      const today = getLocalDateKey();
+      const { updatedPlayer, leveledUp, rankedUp, previousLevel, previousRank } = applyXpToPlayer(
+        prev.player,
+        awardedXp,
+        prev.emergencyQuest.category,
+        true
+      );
+      const prevDay = prev.activityByDate[today] ?? {
+        dateKey: today,
+        questsCompleted: 0,
+        focusMinutes: 0,
+        xpEarned: 0,
+      };
+      if (leveledUp) {
+        const gained = updatedPlayer.level - previousLevel;
+        newEvents.push({
+          id: `evt-elv-${Date.now()}`,
+          type: 'level_up',
+          previousLevel,
+          newLevel: updatedPlayer.level,
+          levelsGained: gained,
+          abilityPointsGained: gained * ABILITY_POINTS_PER_LEVEL,
+          xpAwarded: awardedXp,
+        });
+      }
+      if (rankedUp) {
+        newEvents.push({
+          id: `evt-erk-${Date.now() + 1}`,
+          type: 'rank_up',
+          previousRank,
+          newRank: updatedPlayer.rank,
+        });
+      }
+      const candidate: SystemState = {
+        ...prev,
+        player: {
+          ...updatedPlayer,
+          gold: updatedPlayer.gold + awardedGold,
+        },
+        inventory: {
+          ...prev.inventory,
+          random_box: (prev.inventory.random_box ?? 0) + (expired ? 0 : 1),
+        },
+        activityByDate: {
+          ...prev.activityByDate,
+          [today]: {
+            ...prevDay,
+            questsCompleted: prevDay.questsCompleted + 1,
+            xpEarned: prevDay.xpEarned + awardedXp,
+          },
+        },
+        emergencyQuest: null,
+        emergencyHistoryCount: prev.emergencyHistoryCount + (expired ? 0 : 1),
+      };
+      return evaluateHiddenQuestsOnState(candidate, newEvents);
+    });
+
+    playSystemSound('level_up', stateRef.current.player.soundEnabled);
+    if (newEvents.length > 0) setCelebrationQueue((q) => [...q, ...newEvents]);
+  };
+
+  const abandonEmergencyQuest = () => {
+    setState((prev) => ({
+      ...prev,
+      emergencyQuest: null,
+    }));
+    playSystemSound('fail', stateRef.current.player.soundEnabled);
+  };
+
+  // ==========================================================================
+  // #7 SHADOW ARMY ("ARISE")
+  // ==========================================================================
+  const extractShadow = (params: {
+    name: string;
+    originTitle: string;
+    category: AttributeKey;
+    questId?: string;
+  }): ShadowSoldier => {
+    const soldier: ShadowSoldier = {
+      id: `sh-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      name: params.name.trim() || 'Igris',
+      originTitle: params.originTitle.trim(),
+      category: params.category,
+      grade: 'normal',
+      extractedAt: new Date().toISOString(),
+    };
+    const newEvents: CelebrationEvent[] = [];
+
+    setState((prev) => {
+      const updatedQuests = params.questId
+        ? prev.quests.map((q) => (q.id === params.questId ? { ...q, shadowExtracted: true } : q))
+        : prev.quests;
+
+      const candidate: SystemState = {
+        ...prev,
+        quests: updatedQuests,
+        shadows: [soldier, ...prev.shadows],
+      };
+      return evaluateHiddenQuestsOnState(candidate, newEvents);
+    });
+
+    playSystemSound('awaken', stateRef.current.player.soundEnabled);
+    if (newEvents.length > 0) setCelebrationQueue((q) => [...q, ...newEvents]);
+    return soldier;
+  };
+
+  const upgradeShadow = (shadowId: string): boolean => {
+    const target = stateRef.current.shadows.find((s) => s.id === shadowId);
+    if (!target) return false;
+    const def = SHADOW_GRADES[target.grade];
+    if (!def.nextGrade || def.upgradeCostGold === null) return false;
+    if (stateRef.current.player.gold < def.upgradeCostGold) return false;
+
+    setState((prev) => {
+      const sh = prev.shadows.find((s) => s.id === shadowId);
+      if (!sh) return prev;
+      const gDef = SHADOW_GRADES[sh.grade];
+      if (!gDef.nextGrade || gDef.upgradeCostGold === null || prev.player.gold < gDef.upgradeCostGold) {
+        return prev;
+      }
+      return {
+        ...prev,
+        player: {
+          ...prev.player,
+          gold: prev.player.gold - gDef.upgradeCostGold,
+        },
+        shadows: prev.shadows.map((s) =>
+          s.id === shadowId ? { ...s, grade: gDef.nextGrade! } : s
+        ),
+      };
+    });
+    playSystemSound('level_up', stateRef.current.player.soundEnabled);
+    return true;
+  };
+
+  const renameShadow = (shadowId: string, newName: string) => {
+    const clean = newName.trim();
+    if (!clean) return;
+    setState((prev) => ({
+      ...prev,
+      shadows: prev.shadows.map((s) => (s.id === shadowId ? { ...s, name: clean } : s)),
+    }));
+  };
+
+  const dismissShadow = (shadowId: string) => {
+    setState((prev) => ({
+      ...prev,
+      shadows: prev.shadows.filter((s) => s.id !== shadowId),
+    }));
+  };
+
+  // ==========================================================================
+  // #10 SKILLS & RUNE STONES
+  // ==========================================================================
+  const shatterRuneStone = (
+    targetSkillId?: SkillId
+  ): { ok: boolean; skillId?: SkillId; unlockedNew?: boolean; messageAr: string; messageEn: string } => {
+    const snap = stateRef.current;
+    if ((snap.inventory.rune_stone ?? 0) <= 0) {
+      return {
+        ok: false,
+        messageAr: 'لا تملك أحجار رون في المخزون. اهزم مهمة زعيم أو اشترِ حجر رون من المتجر.',
+        messageEn: 'No Rune Stones in Inventory. Defeat a Boss Quest or buy one in the System Shop.',
+      };
+    }
+
+    const activeDefs = SKILL_DEFS.filter((s) => s.kind === 'active');
+    const lockedActives = activeDefs.filter(
+      (s) => !snap.skills.unlockedActiveSkills.includes(s.id)
+    );
+
+    // If user chose a specific locked active skill, unlock it; else unlock a random locked active; else upgrade a passive skill!
+    let chosenSkillId: SkillId | undefined = targetSkillId;
+    let unlockingNew = false;
+
+    if (chosenSkillId) {
+      const isLockedActive = lockedActives.some((s) => s.id === chosenSkillId);
+      unlockingNew = isLockedActive;
+    } else if (lockedActives.length > 0) {
+      chosenSkillId = lockedActives[Math.floor(Math.random() * lockedActives.length)].id;
+      unlockingNew = true;
+    } else {
+      const passives = SKILL_DEFS.filter((s) => s.kind === 'passive');
+      chosenSkillId = passives[Math.floor(Math.random() * passives.length)].id;
+      unlockingNew = false;
+    }
+
+    const skillDef = SKILL_DEFS.find((s) => s.id === chosenSkillId)!;
+
+    setState((prev) => {
+      if ((prev.inventory.rune_stone ?? 0) <= 0) return prev;
+      return {
+        ...prev,
+        inventory: {
+          ...prev.inventory,
+          rune_stone: prev.inventory.rune_stone - 1,
+        },
+        skills: {
+          ...prev.skills,
+          unlockedActiveSkills: unlockingNew
+            ? Array.from(new Set([...prev.skills.unlockedActiveSkills, skillDef.id]))
+            : prev.skills.unlockedActiveSkills,
+          skillBonusLevels: !unlockingNew
+            ? {
+                ...prev.skills.skillBonusLevels,
+                [skillDef.id]: (prev.skills.skillBonusLevels[skillDef.id] ?? 0) + 1,
+              }
+            : prev.skills.skillBonusLevels,
+        },
+      };
+    });
+
+    playSystemSound('level_up', snap.player.soundEnabled);
+    return {
+      ok: true,
+      skillId: skillDef.id,
+      unlockedNew: unlockingNew,
+      messageAr: unlockingNew
+        ? `تم تحطيم حجر الرون وفتح المهارة النشطة: [${skillDef.nameAr}]!`
+        : `تم تحطيم حجر الرون ورفع مستوى مهارة [${skillDef.nameAr}] +1!`,
+      messageEn: unlockingNew
+        ? `Rune Stone shattered! Unlocked Active Skill: [${skillDef.nameEn}]!`
+        : `Rune Stone shattered! Upgraded [${skillDef.nameEn}] by +1 level!`,
+    };
+  };
+
+  const activateSkill = (skillId: SkillId): { ok: boolean; messageAr: string; messageEn: string } => {
+    const snap = stateRef.current;
+    const def = SKILL_DEFS.find((s) => s.id === skillId);
+    if (!def || def.kind !== 'active') {
+      return { ok: false, messageAr: 'مهارة غير صالحة.', messageEn: 'Invalid skill.' };
+    }
+    if (!snap.skills.unlockedActiveSkills.includes(skillId)) {
+      return {
+        ok: false,
+        messageAr: 'هذه المهارة مغلقة. حطّم حجر رون لفتحها أولًا.',
+        messageEn: 'Skill locked. Shatter a Rune Stone to unlock it first.',
+      };
+    }
+    const cd = snap.skills.cooldownUntil[skillId];
+    if (isIsoActive(cd)) {
+      return {
+        ok: false,
+        messageAr: 'المهارة في فترة انتظار حاليًا.',
+        messageEn: 'Skill is currently on cooldown.',
+      };
+    }
+
+    const nextCd = new Date(Date.now() + (def.cooldownHours ?? 24) * 60 * 60 * 1000).toISOString();
+
+    if (skillId === 'shadow_exchange') {
+      const today = getLocalDateKey();
+      const tomorrow = addDaysToDateKey(today, 1);
+      let moved = 0;
+      setState((prev) => {
+        const updatedQuests = prev.quests.map((q) => {
+          if (q.status === 'pending' && q.scheduledDate <= today) {
+            moved += 1;
+            return { ...q, scheduledDate: tomorrow };
+          }
+          return q;
+        });
+        return {
+          ...prev,
+          quests: updatedQuests,
+          penaltyZone: { ...prev.penaltyZone, active: false },
+          skills: {
+            ...prev.skills,
+            cooldownUntil: { ...prev.skills.cooldownUntil, [skillId]: nextCd },
+          },
+        };
+      });
+      playSystemSound('awaken', snap.player.soundEnabled);
+      return {
+        ok: true,
+        messageAr: `تم تفعيل «تبادل الظلال»: ترحيل ${moved} مهام إلى الغد بأمان دون عقوبة!`,
+        messageEn: `Shadow Exchange activated: Safely shifted ${moved} pending quests to tomorrow!`,
+      };
+    }
+
+    if (skillId === 'monarchs_domain') {
+      const domainUntil = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+      setState((prev) => ({
+        ...prev,
+        activeBuffs: { ...prev.activeBuffs, monarchsDomainUntil: domainUntil },
+        skills: {
+          ...prev.skills,
+          cooldownUntil: { ...prev.skills.cooldownUntil, [skillId]: nextCd },
+        },
+      }));
+      playSystemSound('level_up', snap.player.soundEnabled);
+      return {
+        ok: true,
+        messageAr: 'تم بسط «نطاق العاهل»: تضاعفت قوة جيش الظلال (×2) لمدة 60 دقيقة!',
+        messageEn: 'Monarch’s Domain unleashed: Shadow Army bonuses doubled (2x) for 60 minutes!',
+      };
+    }
+
+    if (skillId === 'rulers_authority') {
+      setState((prev) => {
+        const { updatedPlayer } = applyXpToPlayer(prev.player, 50, 'discipline', false);
+        return {
+          ...prev,
+          player: { ...updatedPlayer, gold: updatedPlayer.gold + 30 },
+          skills: {
+            ...prev.skills,
+            cooldownUntil: { ...prev.skills.cooldownUntil, [skillId]: nextCd },
+          },
+        };
+      });
+      playSystemSound('pass', snap.player.soundEnabled);
+      return {
+        ok: true,
+        messageAr: 'تم تفعيل «سلطة الحاكم»: +50 XP و +30 ذهب فوري!',
+        messageEn: 'Ruler’s Authority activated: +50 XP & +30 Gold granted instantly!',
+      };
+    }
+
+    // stealth
+    const shieldUntil = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+    setState((prev) => ({
+      ...prev,
+      penaltyZone: { ...prev.penaltyZone, active: false },
+      activeBuffs: { ...prev.activeBuffs, stealthShieldUntil: shieldUntil },
+      skills: {
+        ...prev.skills,
+        cooldownUntil: { ...prev.skills.cooldownUntil, [skillId]: nextCd },
+      },
+    }));
+    playSystemSound('awaken', snap.player.soundEnabled);
+    return {
+      ok: true,
+      messageAr: 'تم تفعيل «التسلل»: حماية 24 ساعة ضد منطقة العقاب!',
+      messageEn: 'Stealth activated: 24-hour immunity shield against the Penalty Zone!',
+    };
+  };
+
   const todayKey = getLocalDateKey();
   const todayChallengeLog: DailySystemChallengeLog = state.systemChallengesByDate[todayKey] ?? {
     dateKey: todayKey,
@@ -1419,6 +2492,12 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
   const todayRitual: DailyRitualRecord = state.dailyRitualsByDate[todayKey] ?? {
     dateKey: todayKey,
     top3QuestIds: [],
+  };
+
+  const todayProtocolLog: DailyProtocolLog = state.protocolLogsByDate[todayKey] ?? {
+    dateKey: todayKey,
+    completedHabitIds: [],
+    rewardClaimed: false,
   };
 
   const value = useMemo<SystemContextValue>(
@@ -1461,6 +2540,27 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
       updateKnowledgeNote,
       deleteKnowledgeNote,
       togglePinKnowledgeNote,
+      todayProtocolLog,
+      toggleProtocolHabit,
+      addProtocolHabit,
+      deleteProtocolHabit,
+      activateSafeRestDay,
+      clearPenaltyZone,
+      triggerPenaltyZonePreview,
+      allocateAbilityPoint,
+      buySystemItem,
+      useInventoryItem,
+      startJobChangeTrial,
+      completeJobChange,
+      startEmergencyQuest,
+      completeEmergencyQuest,
+      abandonEmergencyQuest,
+      extractShadow,
+      upgradeShadow,
+      renameShadow,
+      dismissShadow,
+      shatterRuneStone,
+      activateSkill,
       exportStateJson,
       importStateJson,
       resetAllData,
@@ -1471,6 +2571,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
       dismissCelebration,
       todayChallengeLog,
       todayRitual,
+      todayProtocolLog,
       triggerSystemChallenge,
       respondToSystemChallenge,
       completeSystemChallenge,

@@ -498,9 +498,53 @@ function getBlueprints(category: AttributeKey): PhaseBlueprint[] {
         ],
       },
     ],
+
+    perception: [
+      {
+        titleAr: 'الرصد الاستراتيجي وكشف الثغرات',
+        titleEn: 'Strategic Reconnaissance & Gap Audit',
+        objectiveAr: (g) => `تحليل الوضع الراهن لـ «${g}» بدقة وتحديد نقاط التأثير الأعلى.`,
+        objectiveEn: (g) => `Analyze your current baseline for "${g}" and isolate highest-leverage moves.`,
+        quests: [
+          {
+            titleAr: (g) => `تحليل شامل لنقاط القوة والثغرات في ${g}`,
+            titleEn: (g) => `Full baseline & blind-spot audit for ${g}`,
+            descAr: (_g, n, m) =>
+              `خصّص ${m} دقيقة لرصد 3 فرص عالية الأثر و3 عقبات خفية تعيق تقدمك.${n ? ` ملاحظتك: ${n}` : ''}`,
+            descEn: (_g, n, m) =>
+              `Spend ${m} minutes mapping 3 high-leverage opportunities and 3 hidden bottlenecks.${n ? ` Note: ${n}` : ''}`,
+            difficulty: 'easy',
+            priority: 'high',
+            durationFactor: 0.7,
+          },
+          {
+            titleAr: (g) => `بناء نظام مؤشرات قياس أسبوعي لـ ${g}`,
+            titleEn: (g) => `Design weekly feedback metrics for ${g}`,
+            descAr: (_g, _n, m) =>
+              `حدّد 3 مؤشرات رقمية واضحة خلال ${m} دقيقة لتقيس تطورك بلا تخمين.`,
+            descEn: (_g, _n, m) =>
+              `Define 3 measurable weekly signals in ${m} minutes so progress is always visible.`,
+            difficulty: 'medium',
+            priority: 'high',
+            durationFactor: 0.85,
+          },
+          {
+            titleAr: (g) => `معركة التتويج: المراجعة الاستراتيجية الشاملة — ${g}`,
+            titleEn: (g) => `Capstone Boss Trial: Strategic Masterplan — ${g}`,
+            descAr: (_g, _n, m) =>
+              `نفّذ مراجعة قراراتك ونتائجك خلال ${m} دقيقة واكتب خطة المرحلة التالية في خزينة المعرفة.`,
+            descEn: (_g, _n, m) =>
+              `Run a complete ${m}-minute strategic review and archive your next-phase plan in the Vault.`,
+            difficulty: 'boss',
+            priority: 'high',
+            durationFactor: 1.0,
+          },
+        ],
+      },
+    ],
   };
 
-  return map[category];
+  return map[category] ?? map.discipline;
 }
 
 export function generateLocalRoadmap(input: LocalRoadmapInput): SavedRoadmap {

@@ -159,9 +159,21 @@ export function buildLocalVerificationPrompt(quest: Quest, lang: Language): Loca
         evaluationFocus: 'Clear evidence of follow-through and discipline',
       },
     },
+    perception: {
+      ar: {
+        question: `ما القرار الاستراتيجي أو الملاحظة الدقيقة التي خرجت بها من مهمة «${quest.title}»، وكيف ستُحسّن خطتك القادمة؟`,
+        hint: 'اذكر ملاحظة محددة أو قرار تخطيطي عملي توصلت إليه لرفع الإدراك والبصيرة.',
+        evaluationFocus: 'بصيرة تحليلية أو قرار تخطيطي واضح',
+      },
+      en: {
+        question: `What key strategic insight or observation came out of "${quest.title}", and how will it sharpen your next move?`,
+        hint: 'Share one concrete planning decision or pattern you noticed to verify your perception gain.',
+        evaluationFocus: 'Clear strategic insight or planning refinement',
+      },
+    },
   };
 
-  return categoryPrompts[quest.category][lang];
+  return (categoryPrompts[quest.category] ?? categoryPrompts.discipline)[lang];
 }
 
 export function evaluateLocalVerificationAnswer(params: {

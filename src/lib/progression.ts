@@ -12,7 +12,15 @@ import type {
   TitleDefinition,
 } from '../types/system';
 
+import {
+  createDefaultProtocolHabits,
+  createInitialInventory,
+  JOB_CHANGE_MIN_LEVEL,
+  PENALTY_REDEMPTION_POOL,
+} from './systemMechanics';
+
 export const MAX_LEVEL = 100;
+export const ABILITY_POINTS_PER_LEVEL = 5;
 
 // Progressive XP curve:
 // Lv 1 -> 100 XP, Lv 2 -> 200 XP, Lv 3 -> 400 XP, Lv 4 -> 500 XP, then steady escalation up to Lv 100
@@ -67,6 +75,11 @@ export const ATTRIBUTE_META: Record<
     color: '#FBBF24',
     bgTint: 'rgba(251, 191, 36, 0.12)',
     borderTint: 'rgba(251, 191, 36, 0.4)',
+  },
+  perception: {
+    color: '#A78BFA',
+    bgTint: 'rgba(167, 139, 250, 0.12)',
+    borderTint: 'rgba(167, 139, 250, 0.4)',
   },
 };
 
@@ -373,6 +386,17 @@ export function buildFallbackQuestTitle(
           { ar: 'ثابت الخطى', en: 'Steady Stride' },
           { ar: 'قاهر التسويف', en: 'Inertia Slayer' },
         ],
+    perception: isMastered
+      ? [
+          { ar: 'عين العاهل', en: 'Monarch’s Eye' },
+          { ar: 'ثاقب البصيرة', en: 'Keen Strategist' },
+          { ar: 'كاشف الخفايا', en: 'Shadow Seer' },
+        ]
+      : [
+          { ar: 'راصد الفرص', en: 'Sharp Observer' },
+          { ar: 'مخطط المسار', en: 'Tactical Mind' },
+          { ar: 'حارس الوعي', en: 'Clarity Keeper' },
+        ],
   };
 
   const hash = Array.from(questTitle).reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
@@ -426,7 +450,16 @@ export function applyXpToPlayer(
 
   const newRank = getRankForLevel(level);
 
-  const prevAttr: AttributeProgress = player.attributes[category];
+  const levelsGained = Math.max(0, level - previousLevel);
+  const abilityPointsGained = levelsGained * ABILITY_POINTS_PER_LEVEL;
+
+  const prevAttr: AttributeProgress = player.attributes[category] ?? {
+    level: 1,
+    xp: 0,
+    totalXp: 0,
+    completedCount: 0,
+    allocatedPoints: 0,
+  };
   let attrLevel = prevAttr.level;
   let attrXp = prevAttr.xp + xpGain;
   const attrTotalXp = prevAttr.totalXp + xpGain;
@@ -442,6 +475,7 @@ export function applyXpToPlayer(
     currentXp,
     totalXp,
     rank: newRank,
+    abilityPoints: (player.abilityPoints ?? 0) + abilityPointsGained,
     attributes: {
       ...player.attributes,
       [category]: {
@@ -449,6 +483,7 @@ export function applyXpToPlayer(
         xp: attrXp,
         totalXp: attrTotalXp,
         completedCount: prevAttr.completedCount + (incrementQuestCount ? 1 : 0),
+        allocatedPoints: prevAttr.allocatedPoints ?? 0,
       },
     },
   };
@@ -718,6 +753,7 @@ export function createInitialSystemState(): SystemState {
     xp: 0,
     totalXp: 0,
     completedCount: 0,
+    allocatedPoints: 0,
   });
 
   return {
@@ -727,8 +763,10 @@ export function createInitialSystemState(): SystemState {
       level: 1,
       currentXp: 0,
       totalXp: 0,
-      gold: 50,
+      gold: 120,
       rank: 'E',
+      jobClass: 'none',
+      abilityPoints: 5,
       equippedTitleId: 'awakened',
       unlockedTitleIds: ['awakened'],
       customTitles: [],
@@ -745,6 +783,7 @@ export function createInitialSystemState(): SystemState {
         physical: defaultAttr(),
         skills: defaultAttr(),
         discipline: defaultAttr(),
+        perception: defaultAttr(),
       },
       joinedAt: new Date().toISOString(),
     },
@@ -758,5 +797,32 @@ export function createInitialSystemState(): SystemState {
     rewards: createDefaultRewards('ar'),
     rewardHistory: [],
     knowledgeNotes: [],
+    protocolHabits: createDefaultProtocolHabits(),
+    protocolLogsByDate: {},
+    penaltyZone: {
+      active: false,
+      redemptionTaskAr: PENALTY_REDEMPTION_POOL[0].ar,
+      redemptionTaskEn: PENALTY_REDEMPTION_POOL[0].en,
+      survivedCount: 0,
+    },
+    inventory: createInitialInventory(),
+    activeBuffs: {},
+    jobChange: {
+      unlocked: JOB_CHANGE_MIN_LEVEL <= 1,
+      trialActive: false,
+      chosenClass: 'none',
+      questsDuringTrial: 0,
+      focusDuringTrial: 0,
+    },
+    unlockedHiddenQuestIds: [],
+    emergencyQuest: null,
+    emergencyHistoryCount: 0,
+    shadows: [],
+    skills: {
+      unlockedActiveSkills: [],
+      skillBonusLevels: {},
+      cooldownUntil: {},
+    },
+    lastCheckedDateKey: getLocalDateKey(),
   };
 }
