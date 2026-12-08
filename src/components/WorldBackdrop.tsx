@@ -17,25 +17,25 @@ export const REALM_BACKDROPS: Record<
   abyssal: {
     src: abyssalImg,
     scrim:
-      'radial-gradient(ellipse 80% 70% at 50% 35%, rgba(9, 13, 22, 0.72) 0%, rgba(9, 11, 16, 0.88) 70%, rgba(7, 9, 14, 0.96) 100%)',
-    ambientGlow: 'rgba(56, 189, 248, 0.08)',
-    centerCoreGlow: 'rgba(56, 189, 248, 0.12)',
+      'radial-gradient(ellipse 82% 72% at 50% 35%, rgba(2, 12, 32, 0.45) 0%, rgba(2, 9, 24, 0.72) 68%, rgba(1, 6, 16, 0.9) 100%)',
+    ambientGlow: 'rgba(0, 163, 255, 0.16)',
+    centerCoreGlow: 'rgba(56, 212, 255, 0.24)',
     particleMode: 'mana',
   },
   ember: {
     src: emberImg,
     scrim:
-      'radial-gradient(ellipse 80% 70% at 50% 35%, rgba(18, 11, 9, 0.74) 0%, rgba(11, 9, 10, 0.89) 70%, rgba(8, 7, 9, 0.96) 100%)',
-    ambientGlow: 'rgba(251, 146, 60, 0.09)',
-    centerCoreGlow: 'rgba(251, 146, 60, 0.13)',
+      'radial-gradient(ellipse 82% 72% at 50% 35%, rgba(26, 9, 6, 0.48) 0%, rgba(15, 6, 6, 0.74) 68%, rgba(8, 3, 5, 0.92) 100%)',
+    ambientGlow: 'rgba(251, 146, 60, 0.16)',
+    centerCoreGlow: 'rgba(251, 146, 60, 0.24)',
     particleMode: 'ember',
   },
   void: {
     src: voidImg,
     scrim:
-      'radial-gradient(ellipse 80% 70% at 50% 35%, rgba(12, 11, 24, 0.74) 0%, rgba(9, 10, 18, 0.89) 70%, rgba(7, 8, 14, 0.96) 100%)',
-    ambientGlow: 'rgba(129, 140, 248, 0.09)',
-    centerCoreGlow: 'rgba(129, 140, 248, 0.14)',
+      'radial-gradient(ellipse 82% 72% at 50% 35%, rgba(12, 8, 32, 0.48) 0%, rgba(7, 5, 22, 0.74) 68%, rgba(4, 3, 14, 0.92) 100%)',
+    ambientGlow: 'rgba(129, 140, 248, 0.16)',
+    centerCoreGlow: 'rgba(167, 139, 250, 0.26)',
     particleMode: 'void',
   },
 };
@@ -104,8 +104,7 @@ export function WorldBackdrop({ realm, intenseCenterGlow = false }: WorldBackdro
     resize();
     window.addEventListener('resize', resize);
 
-    // Subtle, calm particle count for Linear-like elegance without visual clutter
-    const count = width < 768 ? 18 : 30;
+    const count = width < 768 ? 28 : 48;
     const particles: Particle[] = Array.from({ length: count }, () => {
       const z = 0.25 + Math.random() * 0.75;
       let hue: Particle['hue'] = Math.random() > 0.35 ? 'cyan' : 'ice';
@@ -120,37 +119,37 @@ export function WorldBackdrop({ realm, intenseCenterGlow = false }: WorldBackdro
         x: Math.random() * width,
         y: Math.random() * height,
         z,
-        vx: (Math.random() - 0.5) * (0.12 + z * 0.18),
-        vy: config.particleMode === 'ember' ? -(0.16 + z * 0.36) : -(0.1 + z * 0.26),
-        radius: 0.7 + z * 1.4,
-        alpha: 0.14 + Math.random() * 0.28,
+        vx: (Math.random() - 0.5) * (0.14 + z * 0.22),
+        vy: config.particleMode === 'ember' ? -(0.2 + z * 0.44) : -(0.12 + z * 0.3),
+        radius: 0.8 + z * 1.6,
+        alpha: 0.22 + Math.random() * 0.38,
         phase: Math.random() * Math.PI * 2,
         hue,
       };
     });
 
     const colorMap: Record<Particle['hue'], [string, string]> = {
-      cyan: ['rgba(125, 211, 252, 0.75)', 'rgba(56, 189, 248, 0)'],
-      ice: ['rgba(224, 242, 254, 0.7)', 'rgba(56, 189, 248, 0)'],
-      ember: ['rgba(251, 146, 60, 0.75)', 'rgba(234, 88, 12, 0)'],
-      gold: ['rgba(253, 224, 71, 0.65)', 'rgba(245, 158, 11, 0)'],
-      violet: ['rgba(167, 139, 250, 0.75)', 'rgba(124, 58, 237, 0)'],
-      indigo: ['rgba(129, 140, 248, 0.7)', 'rgba(79, 70, 229, 0)'],
+      cyan: ['rgba(92, 225, 255, 0.88)', 'rgba(0, 163, 255, 0)'],
+      ice: ['rgba(232, 250, 255, 0.82)', 'rgba(56, 212, 255, 0)'],
+      ember: ['rgba(251, 146, 60, 0.85)', 'rgba(234, 88, 12, 0)'],
+      gold: ['rgba(253, 224, 71, 0.78)', 'rgba(245, 158, 11, 0)'],
+      violet: ['rgba(167, 139, 250, 0.85)', 'rgba(124, 58, 237, 0)'],
+      indigo: ['rgba(129, 140, 248, 0.8)', 'rgba(79, 70, 229, 0)'],
     };
 
     let rafId = 0;
     let time = 0;
 
     const renderFrame = () => {
-      time += 0.014;
+      time += 0.015;
       const p = pointerRef.current;
       p.curX += (p.targetX - p.curX) * 0.04;
       p.curY += (p.targetY - p.curY) * 0.04;
 
       if (bgLayerRef.current && !prefersReducedMotion) {
-        const tx = -p.curX * 8;
-        const ty = -p.curY * 6;
-        bgLayerRef.current.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(1.04)`;
+        const tx = -p.curX * 10;
+        const ty = -p.curY * 7;
+        bgLayerRef.current.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(1.05)`;
       }
 
       ctx.clearRect(0, 0, width, height);
@@ -159,7 +158,7 @@ export function WorldBackdrop({ realm, intenseCenterGlow = false }: WorldBackdro
       for (let i = 0; i < particles.length; i++) {
         const pt = particles[i];
         if (!prefersReducedMotion) {
-          pt.x += pt.vx + Math.sin(time * 0.6 + pt.phase) * 0.12 * pt.z;
+          pt.x += pt.vx + Math.sin(time * 0.65 + pt.phase) * 0.14 * pt.z;
           pt.y += pt.vy;
           if (pt.y < -16) {
             pt.y = height + 16;
@@ -169,20 +168,20 @@ export function WorldBackdrop({ realm, intenseCenterGlow = false }: WorldBackdro
           if (pt.x > width + 16) pt.x = -16;
         }
 
-        const parallaxX = pt.x - p.curX * 14 * pt.z;
-        const parallaxY = pt.y - p.curY * 10 * pt.z;
-        const flicker = 0.7 + 0.3 * Math.sin(time * 1.8 + pt.phase);
-        const r = pt.radius * (1.6 + pt.z);
+        const parallaxX = pt.x - p.curX * 16 * pt.z;
+        const parallaxY = pt.y - p.curY * 12 * pt.z;
+        const flicker = 0.7 + 0.3 * Math.sin(time * 1.9 + pt.phase);
+        const r = pt.radius * (1.7 + pt.z);
 
         const [inner, outer] = colorMap[pt.hue];
-        const grad = ctx.createRadialGradient(parallaxX, parallaxY, 0, parallaxX, parallaxY, r * 2.4);
+        const grad = ctx.createRadialGradient(parallaxX, parallaxY, 0, parallaxX, parallaxY, r * 2.6);
         grad.addColorStop(0, inner);
-        grad.addColorStop(0.4, inner.replace(/0\.\d+\)/, `${(pt.alpha * flicker * 0.45).toFixed(2)})`));
+        grad.addColorStop(0.4, inner.replace(/0\.\d+\)/, `${(pt.alpha * flicker * 0.5).toFixed(2)})`));
         grad.addColorStop(1, outer);
 
         ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.arc(parallaxX, parallaxY, r * 2.4, 0, Math.PI * 2);
+        ctx.arc(parallaxX, parallaxY, r * 2.6, 0, Math.PI * 2);
         ctx.fill();
       }
 
@@ -204,14 +203,14 @@ export function WorldBackdrop({ realm, intenseCenterGlow = false }: WorldBackdro
 
   return (
     <div
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#090B10]"
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#020712]"
       aria-hidden="true"
     >
-      {/* Subtle atmospheric backdrop images with measured high-contrast scrim */}
+      {/* Atmospheric Realm Backdrop */}
       <div
         ref={bgLayerRef}
         className="absolute inset-0 will-change-transform"
-        style={{ transform: 'scale(1.04)' }}
+        style={{ transform: 'scale(1.05)' }}
       >
         {REALM_ORDER.map((id) => {
           const isActive = id === realm;
@@ -222,31 +221,31 @@ export function WorldBackdrop({ realm, intenseCenterGlow = false }: WorldBackdro
               alt=""
               referrerPolicy="no-referrer"
               className={`absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-700 ${
-                isActive ? 'opacity-35' : 'opacity-0'
+                isActive ? 'opacity-60' : 'opacity-0'
               }`}
             />
           );
         })}
       </div>
 
-      {/* Measured Atmospheric Scrim ensuring WCAG AA contrast across all panels */}
+      {/* Atmospheric Scrim */}
       <div
         className="absolute inset-0 transition-all duration-700"
         style={{ background: config.scrim }}
       />
 
-      {/* Subtle top radial ambient light (Linear-style spatial horizon glow) */}
+      {/* Luminous Ambient System Core Glow */}
       <div
         className="absolute inset-0 transition-all duration-700"
         style={{
           background: intenseCenterGlow
-            ? `radial-gradient(ellipse 58% 45% at 50% 42%, ${config.centerCoreGlow} 0%, ${config.ambientGlow} 42%, transparent 72%)`
-            : `radial-gradient(ellipse 68% 40% at 50% 0%, ${config.centerCoreGlow} 0%, ${config.ambientGlow} 48%, transparent 75%)`,
+            ? `radial-gradient(ellipse 62% 48% at 50% 42%, ${config.centerCoreGlow} 0%, ${config.ambientGlow} 44%, transparent 74%)`
+            : `radial-gradient(ellipse 72% 44% at 50% 0%, ${config.centerCoreGlow} 0%, ${config.ambientGlow} 50%, transparent 76%)`,
         }}
       />
 
-      {/* Calm depth-sorted ambient particles */}
-      <canvas ref={canvasRef} className="absolute inset-0 w-full h-full opacity-70" />
+      {/* Floating Mana Particles */}
+      <canvas ref={canvasRef} className="absolute inset-0 w-full h-full opacity-90" />
     </div>
   );
 }

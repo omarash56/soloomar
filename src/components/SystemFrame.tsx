@@ -8,8 +8,8 @@ interface SystemHeaderBoxProps {
 }
 
 /**
- * Refined architectural THE SYSTEM header bar:
- * Clean hairline geometry with subtle Linear-grade specular edge instead of loud neon clutter.
+ * Iconic Solo Leveling THE SYSTEM holographic header bar:
+ * Luminous cyan exclamation badge + sharp-framed glowing title box.
  */
 export function SystemHeaderBox({
   title,
@@ -21,13 +21,13 @@ export function SystemHeaderBox({
     <div className={`flex items-center justify-center gap-2.5 ${compact ? '' : 'w-full'}`}>
       {showExclamation && (
         <div
-          className={`rounded-md border border-[#38BDF8]/35 bg-[#38BDF8]/10 flex items-center justify-center shrink-0 ${
+          className={`rounded-xs border border-[#5CE1FF]/70 bg-[#05234D]/85 shadow-[0_0_18px_-3px_rgba(56,212,255,0.65)] flex items-center justify-center shrink-0 ${
             compact ? 'w-8 h-8' : 'w-10 h-10'
           }`}
           aria-hidden="true"
         >
           <span
-            className={`font-mono font-bold text-[#7DD3FC] ${
+            className={`font-mono font-extrabold text-[#9BE7FF] sys-text-glow ${
               compact ? 'text-xs' : 'text-sm'
             }`}
           >
@@ -37,19 +37,19 @@ export function SystemHeaderBox({
       )}
 
       <div
-        className={`rounded-md border border-white/12 bg-white/[0.03] flex flex-col items-center justify-center px-5 ${
+        className={`rounded-xs border border-[#9BE7FF]/45 bg-[#041A3D]/80 shadow-[inset_0_1px_0_rgba(198,244,255,0.2),0_0_22px_-6px_rgba(0,163,255,0.5)] flex flex-col items-center justify-center px-5 ${
           compact ? 'h-8' : 'min-h-10 py-1.5 flex-1 max-w-sm'
         }`}
       >
         <span
-          className={`font-bold tracking-[0.14em] text-[#F8FAFC] whitespace-nowrap ${
+          className={`font-extrabold tracking-[0.14em] text-[#F4FBFF] sys-text-glow whitespace-nowrap ${
             compact ? 'text-xs' : 'text-sm md:text-base'
           }`}
         >
           {title}
         </span>
         {subtitle && (
-          <span className="text-[10px] font-mono tracking-[0.18em] text-[#94A3B8] mt-0.5 uppercase">
+          <span className="text-[10px] font-mono tracking-[0.18em] text-[#8CC2E8] mt-0.5 uppercase">
             {subtitle}
           </span>
         )}
@@ -68,8 +68,8 @@ interface SystemWindowFrameProps {
 }
 
 /**
- * Precision Architectural Glass Window (Solo Leveling identity refined with Linear craft)
- * Crisp 1px hairlines, subtle top light filament, restrained interactive specular sheen.
+ * Original THE SYSTEM Hologram Window Frame
+ * Deep abyssal blue glass, bright ice-cyan top/bottom filaments, and corner brackets.
  */
 export function SystemWindowFrame({
   children,
@@ -88,12 +88,12 @@ export function SystemWindowFrame({
     const rect = e.currentTarget.getBoundingClientRect();
     const px = (e.clientX - rect.left) / rect.width;
     const py = (e.clientY - rect.top) / rect.height;
-    const rotY = (px - 0.5) * 2.2;
-    const rotX = (0.5 - py) * 1.8;
+    const rotY = (px - 0.5) * 2.4;
+    const rotX = (0.5 - py) * 2.0;
 
     planeRef.current.style.transform = `rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg)`;
     if (sheenRef.current) {
-      sheenRef.current.style.background = `radial-gradient(circle 380px at ${(px * 100).toFixed(1)}% ${(py * 100).toFixed(1)}%, rgba(56, 189, 248, 0.08), transparent 68%)`;
+      sheenRef.current.style.background = `radial-gradient(circle 420px at ${(px * 100).toFixed(1)}% ${(py * 100).toFixed(1)}%, rgba(92, 225, 255, 0.14), transparent 68%)`;
     }
   };
 
@@ -117,22 +117,22 @@ export function SystemWindowFrame({
         className="relative transition-transform duration-300 ease-out will-change-transform"
         style={{ transformStyle: 'preserve-3d' }}
       >
-        <div className="relative sys-holo-glass rounded-xl overflow-hidden">
-          {/* Ultra-crisp top hairline accent filament */}
+        <div className="relative sys-holo-glass rounded-md overflow-hidden">
+          {/* Bright Hologram Top Light Filament */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-px"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px]"
             style={{
               background:
-                'linear-gradient(90deg, transparent 5%, rgba(56,189,248,0.55) 35%, rgba(224,242,254,0.85) 50%, rgba(56,189,248,0.55) 65%, transparent 95%)',
+                'linear-gradient(90deg, transparent 4%, rgba(56,212,255,0.75) 30%, rgba(232,250,255,0.95) 50%, rgba(56,212,255,0.75) 70%, transparent 96%)',
             }}
           />
 
-          {/* Subtle top diamond emblem when showTopCrest is enabled */}
+          {/* Top Hologram Glow Crest */}
           {showTopCrest && (
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-32 h-1 bg-gradient-to-r from-transparent via-[#38BDF8]/45 to-transparent blur-[2px]"
+              className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-40 h-1.5 bg-gradient-to-r from-transparent via-[#5CE1FF]/70 to-transparent blur-[3px]"
             />
           )}
 
@@ -143,22 +143,22 @@ export function SystemWindowFrame({
             className="pointer-events-none absolute inset-0 transition-opacity duration-300"
           />
 
-          {/* Subtle Precision Corner Micro-Ticks */}
+          {/* Iconic Hologram Corner Brackets */}
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute top-2 start-2 w-2.5 h-2.5 border-t border-s border-[#38BDF8]/45 rounded-tl-xs"
+            className="pointer-events-none absolute top-2 start-2 w-3 h-3 border-t-2 border-s-2 border-[#5CE1FF]/75"
           />
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute top-2 end-2 w-2.5 h-2.5 border-t border-e border-[#38BDF8]/45 rounded-tr-xs"
+            className="pointer-events-none absolute top-2 end-2 w-3 h-3 border-t-2 border-e-2 border-[#5CE1FF]/75"
           />
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-2 start-2 w-2.5 h-2.5 border-b border-s border-[#38BDF8]/35 rounded-bl-xs"
+            className="pointer-events-none absolute bottom-2 start-2 w-3 h-3 border-b-2 border-s-2 border-[#5CE1FF]/60"
           />
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-2 end-2 w-2.5 h-2.5 border-b border-e border-[#38BDF8]/35 rounded-br-xs"
+            className="pointer-events-none absolute bottom-2 end-2 w-3 h-3 border-b-2 border-e-2 border-[#5CE1FF]/60"
           />
 
           {/* Inner Content Container */}
@@ -166,13 +166,13 @@ export function SystemWindowFrame({
             {children}
           </div>
 
-          {/* Subtle bottom hairline */}
+          {/* Bottom Hologram Light Filament */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 bottom-0 h-px"
             style={{
               background:
-                'linear-gradient(90deg, transparent 10%, rgba(56,189,248,0.28) 50%, transparent 90%)',
+                'linear-gradient(90deg, transparent 8%, rgba(56,212,255,0.55) 50%, transparent 92%)',
             }}
           />
         </div>

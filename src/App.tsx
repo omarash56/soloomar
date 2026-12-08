@@ -95,9 +95,9 @@ const REALM_OPTIONS: Array<{
   icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
   accent: string;
 }> = [
-  { id: 'abyssal', icon: Sparkles, accent: '#38BDF8' },
+  { id: 'abyssal', icon: Sparkles, accent: '#5CE1FF' },
   { id: 'ember', icon: Flame, accent: '#FB923C' },
-  { id: 'void', icon: MoonStar, accent: '#818CF8' },
+  { id: 'void', icon: MoonStar, accent: '#A78BFA' },
 ];
 
 function isTypingTarget(target: EventTarget | null): boolean {
@@ -240,18 +240,18 @@ function SystemShell() {
 
   const renderSidebar = (collapsed: boolean) => (
     <div className="flex flex-col h-full select-none">
-      {/* Workspace Brand Row (Notion + Linear style) */}
-      <div className="h-14 px-3.5 flex items-center justify-between border-b border-white/8 shrink-0">
+      {/* Workspace Brand Row */}
+      <div className="h-14 px-3.5 flex items-center justify-between border-b border-[#9BE7FF]/20 shrink-0">
         <button
           type="button"
           onClick={() => handleSelectNav('status')}
           className="flex items-center gap-2.5 min-w-0 cursor-pointer"
         >
-          <span className="w-7 h-7 rounded-md bg-[#38BDF8]/14 border border-[#38BDF8]/35 flex items-center justify-center shrink-0">
-            <ShieldCheck className="w-4 h-4 text-[#38BDF8]" />
+          <span className="w-7 h-7 rounded-xs bg-[#00A3FF]/20 border border-[#5CE1FF]/55 shadow-[0_0_14px_-3px_rgba(56,212,255,0.65)] flex items-center justify-center shrink-0">
+            <ShieldCheck className="w-4 h-4 text-[#5CE1FF]" />
           </span>
           {!collapsed && (
-            <span className="text-sm font-bold text-[#F8FAFC] tracking-tight whitespace-nowrap truncate">
+            <span className="text-sm font-extrabold text-[#F4FBFF] sys-text-glow-soft tracking-tight whitespace-nowrap truncate">
               {copy.brand}
             </span>
           )}
@@ -263,7 +263,7 @@ function SystemShell() {
             onClick={() => setSidebarCollapsed(true)}
             title={lang === 'ar' ? 'طي القائمة الجانبية [' : 'Collapse sidebar ['}
             aria-label={lang === 'ar' ? 'طي القائمة الجانبية' : 'Collapse sidebar'}
-            className="hidden lg:inline-flex p-1.5 rounded-md text-[#64748B] hover:text-[#E2E8F0] hover:bg-white/6 transition-colors cursor-pointer"
+            className="hidden lg:inline-flex p-1.5 rounded-xs text-[#6FA0CC] hover:text-[#E8FAFF] hover:bg-[#00A3FF]/15 transition-colors cursor-pointer"
           >
             <PanelLeftClose className="w-4 h-4" />
           </button>
@@ -273,13 +273,13 @@ function SystemShell() {
           type="button"
           onClick={() => setMobileMenuOpen(false)}
           aria-label={copy.common.close}
-          className="lg:hidden p-1.5 rounded-md text-[#94A3B8] hover:text-white cursor-pointer"
+          className="lg:hidden p-1.5 rounded-xs text-[#8CC2E8] hover:text-white cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
       </div>
 
-      {/* Command Palette Trigger (Linear Cmd+K style) */}
+      {/* Command Palette Trigger */}
       <div className="px-3 pt-3 pb-2 shrink-0">
         <button
           type="button"
@@ -290,10 +290,10 @@ function SystemShell() {
           title={copy.quickCapture.triggerLabel}
           className={`w-full flex items-center ${
             collapsed ? 'justify-center px-0' : 'justify-between px-2.5'
-          } h-9 rounded-md bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs text-[#94A3B8] hover:text-[#F8FAFC] transition-colors cursor-pointer`}
+          } h-9 rounded-xs bg-[#041634]/85 hover:bg-[#07224E] border border-[#1E569E] text-xs text-[#8CC2E8] hover:text-[#E8FAFF] transition-colors cursor-pointer`}
         >
           <span className="inline-flex items-center gap-2 min-w-0 truncate">
-            <Search className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
+            <Search className="w-3.5 h-3.5 text-[#38D4FF] shrink-0" />
             {!collapsed && (
               <span className="truncate font-medium">
                 {lang === 'ar' ? 'أوامر والتقاط سريع...' : 'Search, command, capture...'}
@@ -303,7 +303,7 @@ function SystemShell() {
           {!collapsed && (
             <span className="inline-flex items-center gap-1 shrink-0">
               {inboxItems.length > 0 && (
-                <span className="font-mono text-[10px] font-semibold text-[#38BDF8] tabular-nums">
+                <span className="font-mono text-[10px] font-bold text-[#5CE1FF] tabular-nums">
                   {inboxItems.length}
                 </span>
               )}
@@ -315,42 +315,43 @@ function SystemShell() {
 
       {/* Compact Player Summary Strip */}
       {!collapsed ? (
-        <div className="mx-3 my-1.5 p-3 rounded-lg bg-white/[0.025] border border-white/8 space-y-2.5 shrink-0">
+        <div className="mx-3 my-1.5 p-3 rounded-xs bg-[#041430]/75 border border-[#9BE7FF]/22 space-y-2.5 shrink-0">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-xs font-bold text-[#F8FAFC] truncate">{player.name}</p>
-              <p className="text-[11px] font-mono text-[#94A3B8] tabular-nums mt-0.5">
+              <p className="text-xs font-extrabold text-[#F4FBFF] truncate">{player.name}</p>
+              <p className="text-[11px] font-mono text-[#8CC2E8] tabular-nums mt-0.5">
                 {copy.common.lvShort} {player.level} ·{' '}
                 {isMaxLevel ? 'MAX' : `${player.currentXp}/${reqXp} XP`}
               </p>
             </div>
             <span
-              className="min-w-[34px] px-2 h-7 rounded-md flex items-center justify-center text-xs font-bold font-display border shrink-0"
+              className="min-w-[34px] px-2 h-7 rounded-xs flex items-center justify-center text-xs font-extrabold font-display border shrink-0"
               style={{
                 color: rankTier.color,
-                borderColor: `${rankTier.color}55`,
-                backgroundColor: `${rankTier.color}14`,
+                borderColor: `${rankTier.color}66`,
+                backgroundColor: `${rankTier.color}1A`,
+                boxShadow: `0 0 14px -4px ${rankTier.glow}`,
               }}
             >
               {player.rank}
             </span>
           </div>
 
-          <div className="h-1.5 w-full rounded-full bg-white/8 overflow-hidden">
+          <div className="h-1.5 w-full rounded-full sys-tube-blue p-[1px] overflow-hidden">
             <div
               className="h-full rounded-full sys-tube-blue-fill transition-all duration-500"
               style={{ width: `${Math.max(xpPct, player.currentXp > 0 ? 5 : 0)}%` }}
             />
           </div>
 
-          <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-[#94A3B8]">
+          <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-[#8CC2E8]">
             <span className="inline-flex items-center gap-1 text-[#FBBF24]">
               <Coins className="w-3 h-3 shrink-0" />
               <span>
                 {player.gold} {copy.shop.goldUnit}
               </span>
             </span>
-            <span>
+            <span className="text-[#9CCAF0]">
               {todayCompleted}/{player.dailyQuota}
             </span>
           </div>
@@ -361,16 +362,16 @@ function SystemShell() {
             type="button"
             onClick={() => setSidebarCollapsed(false)}
             title={lang === 'ar' ? 'توسيع القائمة [' : 'Expand sidebar ['}
-            className="p-1.5 rounded-md text-[#64748B] hover:text-white hover:bg-white/6 cursor-pointer"
+            className="p-1.5 rounded-xs text-[#6FA0CC] hover:text-white hover:bg-[#00A3FF]/15 cursor-pointer"
           >
             <PanelLeftOpen className="w-4 h-4" />
           </button>
           <span
-            className="w-8 h-7 rounded-md flex items-center justify-center text-[11px] font-bold font-display border"
+            className="w-8 h-7 rounded-xs flex items-center justify-center text-[11px] font-extrabold font-display border"
             style={{
               color: rankTier.color,
-              borderColor: `${rankTier.color}55`,
-              backgroundColor: `${rankTier.color}14`,
+              borderColor: `${rankTier.color}66`,
+              backgroundColor: `${rankTier.color}1A`,
             }}
           >
             {player.rank}
@@ -378,12 +379,12 @@ function SystemShell() {
         </div>
       )}
 
-      {/* Grouped Linear/Notion Navigation */}
+      {/* Grouped Navigation */}
       <nav className="flex-1 px-2.5 py-2 space-y-4 overflow-y-auto">
         {NAV_GROUPS.map((group) => (
           <div key={group.groupEn} className="space-y-0.5">
             {!collapsed && (
-              <div className="px-2.5 pb-1 text-[11px] font-medium text-[#64748B]">
+              <div className="px-2.5 pb-1 text-[11px] font-semibold text-[#6393C0]">
                 {lang === 'ar' ? group.groupAr : group.groupEn}
               </div>
             )}
@@ -398,22 +399,22 @@ function SystemShell() {
                   title={collapsed ? copy.nav[id] : undefined}
                   className={`w-full flex items-center ${
                     collapsed ? 'justify-center px-0' : 'justify-between px-2.5'
-                  } h-9 rounded-md text-[13px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                  } h-9 rounded-xs text-[13px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                     active
-                      ? 'bg-white/[0.09] text-[#F8FAFC]'
-                      : 'text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-white/[0.04]'
+                      ? 'bg-[#00A3FF]/20 text-[#F4FBFF] border border-[#38D4FF]/45 shadow-[0_0_16px_-6px_rgba(56,212,255,0.65)]'
+                      : 'text-[#8CC2E8] hover:text-[#F4FBFF] hover:bg-[#051B3B]/70 border border-transparent'
                   }`}
                 >
                   <span className="inline-flex items-center gap-2.5 min-w-0">
                     <Icon
                       className={`w-4 h-4 shrink-0 ${
-                        active ? 'text-[#38BDF8]' : 'text-[#64748B]'
+                        active ? 'text-[#5CE1FF]' : 'text-[#5C8AB8]'
                       }`}
                     />
                     {!collapsed && <span className="truncate">{copy.nav[id]}</span>}
                   </span>
                   {!collapsed && count !== null && (
-                    <span className="font-mono text-[11px] text-[#64748B] tabular-nums">
+                    <span className="font-mono text-[11px] text-[#7EA8D6] tabular-nums">
                       {count}
                     </span>
                   )}
@@ -425,10 +426,10 @@ function SystemShell() {
       </nav>
 
       {/* Bottom Workspace Controls: Realm + PWA + Language + Shortcuts */}
-      <div className="p-3 border-t border-white/8 space-y-2 shrink-0">
+      <div className="p-3 border-t border-[#9BE7FF]/20 space-y-2 shrink-0">
         {!collapsed ? (
           <>
-            <div className="grid grid-cols-3 gap-1 p-1 rounded-md bg-white/[0.03] border border-white/8">
+            <div className="grid grid-cols-3 gap-1 p-1 rounded-xs bg-[#030D20]/85 border border-[#1B4B8A]/80">
               {REALM_OPTIONS.map(({ id, icon: RealmIcon, accent }) => {
                 const active = player.realm === id;
                 return (
@@ -437,10 +438,10 @@ function SystemShell() {
                     type="button"
                     onClick={() => setRealm(id)}
                     title={copy.realms[id]}
-                    className={`flex items-center justify-center gap-1 py-1.5 px-1.5 rounded-sm text-[11px] font-medium transition-colors cursor-pointer ${
+                    className={`flex items-center justify-center gap-1 py-1.5 px-1.5 rounded-xs text-[11px] font-semibold transition-colors cursor-pointer ${
                       active
-                        ? 'bg-white/10 text-white'
-                        : 'text-[#64748B] hover:text-[#CBD5E1]'
+                        ? 'bg-[#082957] text-[#F4FBFF] border border-[#38D4FF]/45'
+                        : 'text-[#6FA0CC] hover:text-[#D6F2FF] border border-transparent'
                     }`}
                   >
                     <RealmIcon
@@ -459,9 +460,9 @@ function SystemShell() {
               <button
                 type="button"
                 onClick={() => setLanguage(lang === 'ar' ? 'en' : 'ar')}
-                className="flex-1 flex items-center justify-center gap-1.5 h-8 px-2.5 rounded-md bg-white/[0.03] hover:bg-white/[0.07] border border-white/8 text-xs font-medium text-[#CBD5E1] hover:text-white transition-colors cursor-pointer"
+                className="flex-1 flex items-center justify-center gap-1.5 h-8 px-2.5 rounded-xs bg-[#041530]/80 hover:bg-[#07224E] border border-[#1B4B8A] text-xs font-semibold text-[#C6E8FF] hover:text-white transition-colors cursor-pointer"
               >
-                <Globe className="w-3.5 h-3.5 text-[#38BDF8]" />
+                <Globe className="w-3.5 h-3.5 text-[#38D4FF]" />
                 <span>{lang === 'ar' ? 'English' : 'العربية'}</span>
               </button>
               <button
@@ -469,7 +470,7 @@ function SystemShell() {
                 onClick={() => setShortcutsOpen(true)}
                 title={lang === 'ar' ? 'اختصارات لوحة المفاتيح (?)' : 'Keyboard shortcuts (?)'}
                 aria-label={lang === 'ar' ? 'اختصارات لوحة المفاتيح' : 'Keyboard shortcuts'}
-                className="h-8 px-2.5 rounded-md bg-white/[0.03] hover:bg-white/[0.07] border border-white/8 text-[#94A3B8] hover:text-white transition-colors cursor-pointer inline-flex items-center justify-center"
+                className="h-8 px-2.5 rounded-xs bg-[#041530]/80 hover:bg-[#07224E] border border-[#1B4B8A] text-[#8CC2E8] hover:text-white transition-colors cursor-pointer inline-flex items-center justify-center"
               >
                 <Keyboard className="w-3.5 h-3.5" />
               </button>
@@ -481,7 +482,7 @@ function SystemShell() {
               type="button"
               onClick={() => setLanguage(lang === 'ar' ? 'en' : 'ar')}
               title={lang === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'}
-              className="w-8 h-8 rounded-md bg-white/[0.04] hover:bg-white/[0.08] flex items-center justify-center text-[#94A3B8] hover:text-white cursor-pointer"
+              className="w-8 h-8 rounded-xs bg-[#041530]/80 hover:bg-[#07224E] border border-[#1B4B8A] flex items-center justify-center text-[#8CC2E8] hover:text-white cursor-pointer"
             >
               <Globe className="w-3.5 h-3.5" />
             </button>
@@ -489,7 +490,7 @@ function SystemShell() {
               type="button"
               onClick={() => setShortcutsOpen(true)}
               title="?"
-              className="w-8 h-8 rounded-md bg-white/[0.04] hover:bg-white/[0.08] flex items-center justify-center text-[#94A3B8] hover:text-white cursor-pointer"
+              className="w-8 h-8 rounded-xs bg-[#041530]/80 hover:bg-[#07224E] border border-[#1B4B8A] flex items-center justify-center text-[#8CC2E8] hover:text-white cursor-pointer"
             >
               <Keyboard className="w-3.5 h-3.5" />
             </button>
@@ -500,13 +501,13 @@ function SystemShell() {
   );
 
   return (
-    <div className="min-h-screen flex text-[#F1F5F9] relative isolate">
-      {/* Subtle Atmospheric Realm Backdrop */}
+    <div className="min-h-screen flex text-[#E8FAFF] relative isolate">
+      {/* Atmospheric Realm Backdrop */}
       <WorldBackdrop realm={player.realm} />
 
-      {/* Desktop Collapsible Linear/Notion Sidebar */}
+      {/* Desktop Collapsible Sidebar */}
       <aside
-        className={`hidden lg:block shrink-0 sys-hud-chrome border-e border-white/8 sticky top-0 h-screen z-20 transition-[width] duration-200 ease-out ${
+        className={`hidden lg:block shrink-0 sys-hud-chrome border-e border-[#9BE7FF]/22 sticky top-0 h-screen z-20 transition-[width] duration-200 ease-out ${
           sidebarCollapsed ? 'w-[64px]' : 'w-[252px]'
         }`}
       >
@@ -516,29 +517,29 @@ function SystemShell() {
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="w-[268px] sys-hud-chrome border-e border-white/12 h-full shadow-2xl">
+          <div className="w-[268px] sys-hud-chrome border-e border-[#9BE7FF]/30 h-full shadow-2xl">
             {renderSidebar(false)}
           </div>
           <button
             type="button"
             aria-label={copy.common.close}
             onClick={() => setMobileMenuOpen(false)}
-            className="flex-1 bg-black/70 backdrop-blur-xs"
+            className="flex-1 bg-[#01050E]/75 backdrop-blur-xs"
           />
         </div>
       )}
 
       {/* Main Content Workspace */}
       <div className="flex-1 min-w-0 flex flex-col relative z-10">
-        {/* Clean 3-Zone Top Bar with Contextual Breadcrumb */}
-        <header className="h-14 sticky top-0 z-30 sys-hud-chrome border-b border-white/8 px-4 md:px-7 flex items-center justify-between gap-4">
+        {/* Top Bar with Contextual Breadcrumb */}
+        <header className="h-14 sticky top-0 z-30 sys-hud-chrome border-b border-[#9BE7FF]/22 px-4 md:px-7 flex items-center justify-between gap-4">
           {/* Zone 1: Mobile Menu + Breadcrumb */}
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Menu"
-              className="lg:hidden p-1.5 rounded-md text-[#94A3B8] hover:text-white hover:bg-white/6 cursor-pointer"
+              className="lg:hidden p-1.5 rounded-xs text-[#8CC2E8] hover:text-white hover:bg-[#00A3FF]/15 cursor-pointer"
             >
               <Menu className="w-5 h-5" />
             </button>
@@ -546,49 +547,49 @@ function SystemShell() {
               <button
                 type="button"
                 onClick={() => handleSelectNav('status')}
-                className="text-[#64748B] hover:text-[#CBD5E1] font-medium transition-colors whitespace-nowrap hidden sm:inline cursor-pointer"
+                className="text-[#7EA8D6] hover:text-[#E8FAFF] font-semibold transition-colors whitespace-nowrap hidden sm:inline cursor-pointer"
               >
                 {copy.brand}
               </button>
               <ChevronRight
-                className={`w-3.5 h-3.5 text-[#475569] shrink-0 hidden sm:inline ${
+                className={`w-3.5 h-3.5 text-[#4B82B8] shrink-0 hidden sm:inline ${
                   lang === 'ar' ? 'rotate-180' : ''
                 }`}
               />
-              <h1 className="font-semibold text-[#F8FAFC] truncate whitespace-nowrap">
+              <h1 className="font-extrabold text-[#F4FBFF] sys-text-glow-soft truncate whitespace-nowrap">
                 {copy.nav[activeSection]}
               </h1>
             </nav>
           </div>
 
-          {/* Zone 2: Quiet Unboxed Inline Readout */}
-          <div className="hidden md:flex items-center gap-2.5 text-xs text-[#94A3B8] font-mono tabular-nums whitespace-nowrap">
+          {/* Zone 2: Inline Readout */}
+          <div className="hidden md:flex items-center gap-2.5 text-xs text-[#8CC2E8] font-mono tabular-nums whitespace-nowrap">
             <span>
               {copy.common.todayQuota}{' '}
-              <strong className="text-[#F8FAFC] font-semibold">
+              <strong className="text-[#F4FBFF] font-bold">
                 {todayCompleted}/{player.dailyQuota}
               </strong>
             </span>
-            <span aria-hidden="true" className="text-white/20">
+            <span aria-hidden="true" className="text-[#38D4FF]/40">
               ·
             </span>
-            <span className="text-[#FBBF24] font-semibold">
+            <span className="text-[#FBBF24] font-bold">
               {player.gold} {copy.shop.goldUnit}
             </span>
-            <span aria-hidden="true" className="text-white/20">
+            <span aria-hidden="true" className="text-[#38D4FF]/40">
               ·
             </span>
-            <span style={{ color: rankTier.color }} className="font-bold">
+            <span style={{ color: rankTier.color }} className="font-extrabold">
               {player.rank} · {copy.common.lvShort} {player.level}
             </span>
           </div>
 
-          {/* Zone 3: Single Primary Action */}
+          {/* Zone 3: Primary Action */}
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => openCreateQuest()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md sys-btn-primary text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xs sys-btn-primary text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>{copy.common.newQuest}</span>
@@ -667,21 +668,21 @@ function SystemShell() {
 
       <DailyRitualsModal mode={ritualModalMode} onClose={() => setRitualModalMode(null)} />
 
-      {/* Linear-style Keyboard Shortcuts Cheat Sheet Modal */}
+      {/* Keyboard Shortcuts Cheat Sheet Modal */}
       {shortcutsOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#01050E]/80 backdrop-blur-xs flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           onClick={() => setShortcutsOpen(false)}
         >
           <div
-            className="w-full max-w-md sys-panel rounded-xl p-6 space-y-5"
+            className="w-full max-w-md sys-panel rounded-md p-6 space-y-5"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between pb-3 border-b border-white/8">
-              <div className="flex items-center gap-2 text-sm font-bold text-[#F8FAFC]">
-                <Keyboard className="w-4 h-4 text-[#38BDF8]" />
+            <div className="flex items-center justify-between pb-3 border-b border-[#9BE7FF]/20">
+              <div className="flex items-center gap-2 text-sm font-extrabold text-[#F4FBFF] sys-text-glow-soft">
+                <Keyboard className="w-4 h-4 text-[#5CE1FF]" />
                 <span>
                   {lang === 'ar' ? 'اختصارات لوحة المفاتيح' : 'Keyboard Shortcuts'}
                 </span>
@@ -690,7 +691,7 @@ function SystemShell() {
                 type="button"
                 onClick={() => setShortcutsOpen(false)}
                 aria-label={copy.common.close}
-                className="p-1.5 rounded-md text-[#94A3B8] hover:text-white hover:bg-white/6 cursor-pointer"
+                className="p-1.5 rounded-xs text-[#8CC2E8] hover:text-white hover:bg-[#00A3FF]/15 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -713,9 +714,9 @@ function SystemShell() {
               ].map((item) => (
                 <div
                   key={item.label}
-                  className="flex items-center justify-between gap-3 py-1.5 border-b border-white/5 last:border-0"
+                  className="flex items-center justify-between gap-3 py-1.5 border-b border-[#9BE7FF]/12 last:border-0"
                 >
-                  <span className="text-[#CBD5E1]">{item.label}</span>
+                  <span className="text-[#C6E8FF]">{item.label}</span>
                   <div className="flex items-center gap-1 shrink-0" dir="ltr">
                     {item.keys.map((k) => (
                       <kbd key={k} className="sys-kbd">

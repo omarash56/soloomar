@@ -231,10 +231,10 @@ export function RoadmapArchitectView() {
     <div className="space-y-6">
       {/* Header */}
       <div className="space-y-1">
-        <h2 className="text-2xl font-bold text-[#F8FAFC] tracking-tight">
+        <h2 className="text-2xl font-bold text-[#F4FBFF] tracking-tight">
           {copy.roadmap.title}
         </h2>
-        <p className="text-sm text-[#94A3B8] max-w-3xl leading-relaxed">
+        <p className="text-sm text-[#8CC2E8] max-w-3xl leading-relaxed">
           {copy.roadmap.subtitle}
         </p>
       </div>
@@ -243,7 +243,7 @@ export function RoadmapArchitectView() {
       <section className="sys-panel rounded-lg p-6">
         <form onSubmit={handleGenerate} className="space-y-5">
           <div className="space-y-2">
-            <label htmlFor="rm-goal" className="block text-xs font-semibold text-[#CBD5E1]">
+            <label htmlFor="rm-goal" className="block text-xs font-semibold text-[#C6E8FF]">
               {copy.roadmap.goalLabel}
             </label>
             <input
@@ -260,7 +260,7 @@ export function RoadmapArchitectView() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="space-y-1.5">
-              <label htmlFor="rm-cat" className="block text-xs font-semibold text-[#CBD5E1]">
+              <label htmlFor="rm-cat" className="block text-xs font-semibold text-[#C6E8FF]">
                 {copy.roadmap.categoryLabel}
               </label>
               <select
@@ -278,7 +278,7 @@ export function RoadmapArchitectView() {
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="rm-weeks" className="block text-xs font-semibold text-[#CBD5E1]">
+              <label htmlFor="rm-weeks" className="block text-xs font-semibold text-[#C6E8FF]">
                 {copy.roadmap.weeksLabel}
               </label>
               <input
@@ -295,7 +295,7 @@ export function RoadmapArchitectView() {
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="rm-mins" className="block text-xs font-semibold text-[#CBD5E1]">
+              <label htmlFor="rm-mins" className="block text-xs font-semibold text-[#C6E8FF]">
                 {copy.roadmap.dailyMinutesLabel}
               </label>
               <input
@@ -319,8 +319,8 @@ export function RoadmapArchitectView() {
                       onClick={() => setDailyMinutesInput(String(preset))}
                       className={`px-2 py-0.5 rounded-md border text-[11px] font-mono tabular-nums transition-colors cursor-pointer ${
                         active
-                          ? 'bg-[#38BDF8]/18 border-[#38BDF8]/60 text-[#F8FAFC]'
-                          : 'bg-white/[0.02] border-white/10 text-[#94A3B8] hover:text-white hover:border-white/20'
+                          ? 'bg-[#00A3FF]/22 border-[#5CE1FF]/70 text-[#F4FBFF]'
+                          : 'bg-[#041430]/55 border-[#1B4B8A] text-[#8CC2E8] hover:text-white hover:border-[#38D4FF]/45'
                       }`}
                     >
                       {preset}
@@ -332,7 +332,7 @@ export function RoadmapArchitectView() {
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="rm-notes" className="block text-xs font-semibold text-[#CBD5E1]">
+            <label htmlFor="rm-notes" className="block text-xs font-semibold text-[#C6E8FF]">
               {copy.roadmap.notesLabel}
             </label>
             <textarea
@@ -347,8 +347,8 @@ export function RoadmapArchitectView() {
           </div>
 
           <div className="flex items-center justify-between gap-3 flex-wrap">
-            <span className="inline-flex items-center gap-1.5 text-xs text-[#64748B]">
-              <Cpu className="w-3.5 h-3.5 text-[#38BDF8]" />
+            <span className="inline-flex items-center gap-1.5 text-xs text-[#6FA0CC]">
+              <Cpu className="w-3.5 h-3.5 text-[#38D4FF]" />
               <span>
                 {lang === 'ar'
                   ? 'يعمل محليًا فورًا حتى بدون إنترنت أو خادم'
@@ -378,8 +378,8 @@ export function RoadmapArchitectView() {
       </section>
 
       {engineNote && (
-        <div className="px-4 py-3 rounded-lg bg-[#0F1E2E]/90 border border-[#38BDF8]/30 text-xs font-medium text-[#BAE6FD] flex items-center gap-2">
-          <Cpu className="w-4 h-4 text-[#38BDF8] shrink-0" />
+        <div className="px-4 py-3 rounded-lg bg-[#051B3B]/90 border border-[#38D4FF]/45 text-xs font-medium text-[#C6E8FF] flex items-center gap-2">
+          <Cpu className="w-4 h-4 text-[#38D4FF] shrink-0" />
           <span>{engineNote}</span>
         </div>
       )}
@@ -395,22 +395,22 @@ export function RoadmapArchitectView() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Saved Roadmaps Sidebar List */}
         <section className="lg:col-span-4 sys-panel rounded-lg p-5 space-y-4">
-          <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/8">
-            <h3 className="text-sm font-semibold text-[#F8FAFC] flex items-center gap-2">
-              <Compass className="w-4 h-4 text-[#38BDF8]" />
+          <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#9BE7FF]/20">
+            <h3 className="text-sm font-semibold text-[#F4FBFF] flex items-center gap-2">
+              <Compass className="w-4 h-4 text-[#38D4FF]" />
               <span>{copy.roadmap.savedTitle}</span>
             </h3>
-            <span className="font-mono text-xs text-[#64748B] tabular-nums">
+            <span className="font-mono text-xs text-[#6FA0CC] tabular-nums">
               {state.roadmaps.length}
             </span>
           </div>
 
           {state.roadmaps.length === 0 ? (
-            <p className="text-xs text-[#94A3B8] leading-relaxed py-4">
+            <p className="text-xs text-[#8CC2E8] leading-relaxed py-4">
               {copy.roadmap.emptySaved}
             </p>
           ) : (
-            <div className="divide-y divide-white/6">
+            <div className="divide-y divide-[#9BE7FF]/18">
               {state.roadmaps.map((rm) => {
                 const isSelected = activeRoadmap?.id === rm.id;
                 const totalQ = rm.phases.reduce((acc, p) => acc + p.quests.length, 0);
@@ -435,12 +435,12 @@ export function RoadmapArchitectView() {
                     >
                       <p
                         className={`text-sm font-semibold truncate ${
-                          isSelected ? 'text-[#38BDF8]' : 'text-[#E2E8F0]'
+                          isSelected ? 'text-[#38D4FF]' : 'text-[#D6F2FF]'
                         }`}
                       >
                         {rm.roadmapTitle}
                       </p>
-                      <div className="flex items-center gap-2 text-[11px] text-[#64748B] font-mono tabular-nums">
+                      <div className="flex items-center gap-2 text-[11px] text-[#6FA0CC] font-mono tabular-nums">
                         <span style={{ color: ATTRIBUTE_META[rm.category].color }}>
                           {copy.attributes[rm.category]}
                         </span>
@@ -457,7 +457,7 @@ export function RoadmapArchitectView() {
                       type="button"
                       onClick={() => deleteRoadmap(rm.id)}
                       aria-label={copy.common.delete}
-                      className="p-1.5 rounded-md text-[#64748B] hover:text-[#FB7185] hover:bg-white/5 transition-colors shrink-0 cursor-pointer"
+                      className="p-1.5 rounded-md text-[#6FA0CC] hover:text-[#FB7185] hover:bg-[#051B3B]/75 transition-colors shrink-0 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -472,20 +472,20 @@ export function RoadmapArchitectView() {
         <section className="lg:col-span-8 sys-panel rounded-lg p-6 space-y-6">
           {!activeRoadmap ? (
             <div className="py-12 text-center space-y-2">
-              <Compass className="w-8 h-8 text-[#38BDF8]/50 mx-auto" />
-              <p className="text-sm text-[#94A3B8] max-w-md mx-auto leading-relaxed">
+              <Compass className="w-8 h-8 text-[#38D4FF]/60 mx-auto" />
+              <p className="text-sm text-[#8CC2E8] max-w-md mx-auto leading-relaxed">
                 {copy.roadmap.emptySaved}
               </p>
             </div>
           ) : (
             <>
-              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b border-white/8">
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b border-[#9BE7FF]/20">
                 <div className="space-y-1.5 min-w-0">
-                  <h3 className="text-lg font-bold text-[#F8FAFC]">
+                  <h3 className="text-lg font-bold text-[#F4FBFF]">
                     {activeRoadmap.roadmapTitle}
                   </h3>
                   {activeRoadmap.summary && (
-                    <p className="text-sm text-[#94A3B8] leading-relaxed">
+                    <p className="text-sm text-[#8CC2E8] leading-relaxed">
                       {activeRoadmap.summary}
                     </p>
                   )}
@@ -495,7 +495,7 @@ export function RoadmapArchitectView() {
                   <button
                     type="button"
                     onClick={() => handleSelectAllAvailable(activeRoadmap)}
-                    className="px-3 py-1.5 rounded-md border border-white/12 text-xs font-medium text-[#CBD5E1] hover:text-white hover:bg-white/5 transition-colors whitespace-nowrap cursor-pointer"
+                    className="px-3 py-1.5 rounded-md border border-[#225CA6] text-xs font-medium text-[#C6E8FF] hover:text-white hover:bg-[#051B3B]/75 transition-colors whitespace-nowrap cursor-pointer"
                   >
                     {copy.roadmap.selectAll}
                   </button>
@@ -522,19 +522,19 @@ export function RoadmapArchitectView() {
                   return (
                     <div
                       key={`${activeRoadmap.id}-ph-${idx}`}
-                      className="rounded-lg border border-white/8 bg-white/[0.02] p-5 space-y-4"
+                      className="rounded-lg border border-[#9BE7FF]/20 bg-[#041430]/55 p-5 space-y-4"
                     >
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/6">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#9BE7FF]/15">
                         <div className="space-y-1">
-                          <div className="flex items-center gap-2 text-xs font-mono text-[#38BDF8]">
+                          <div className="flex items-center gap-2 text-xs font-mono text-[#38D4FF]">
                             <span>{phase.phaseLabel}</span>
                             <span aria-hidden="true">·</span>
-                            <span className="font-sans text-sm font-bold text-[#F8FAFC]">
+                            <span className="font-sans text-sm font-bold text-[#F4FBFF]">
                               {phase.phaseTitle}
                             </span>
                           </div>
                           {phase.objective && (
-                            <p className="text-xs text-[#94A3B8] leading-relaxed">
+                            <p className="text-xs text-[#8CC2E8] leading-relaxed">
                               {phase.objective}
                             </p>
                           )}
@@ -544,15 +544,15 @@ export function RoadmapArchitectView() {
                           <button
                             type="button"
                             onClick={() => handleDeployIds(activeRoadmap.id, undeployedInPhase)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white/[0.04] hover:bg-white/[0.08] border border-white/12 text-xs font-medium text-[#E2E8F0] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#051938]/70 hover:bg-[#082654]/85 border border-[#225CA6] text-xs font-medium text-[#D6F2FF] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                           >
-                            <CalendarPlus className="w-3.5 h-3.5 text-[#38BDF8]" />
+                            <CalendarPlus className="w-3.5 h-3.5 text-[#38D4FF]" />
                             <span>{copy.roadmap.deployAllBtn}</span>
                           </button>
                         )}
                       </div>
 
-                      <div className="divide-y divide-white/6">
+                      <div className="divide-y divide-[#9BE7FF]/18">
                         {phase.quests.map((draft) => {
                           const isDeployed = Boolean(draft.deployedQuestId);
                           const isChecked = Boolean(selectedDraftIds[draft.id]);
@@ -574,8 +574,8 @@ export function RoadmapArchitectView() {
                                     isDeployed
                                       ? 'border-[#4ADE80] bg-[#4ADE80]/20 text-[#4ADE80]'
                                       : isChecked
-                                        ? 'border-[#38BDF8] bg-[#38BDF8] text-[#090B10]'
-                                        : 'border-white/25 bg-transparent'
+                                        ? 'border-[#38D4FF] bg-[#38D4FF] text-[#021024]'
+                                        : 'border-[#5CE1FF]/55 bg-transparent'
                                   }`}
                                 >
                                   {(isDeployed || isChecked) && <Check className="w-3 h-3" />}
@@ -584,22 +584,22 @@ export function RoadmapArchitectView() {
                                 <div className="min-w-0 space-y-1">
                                   <p
                                     className={`text-sm font-semibold ${
-                                      isDeployed ? 'text-[#64748B]' : 'text-[#F1F5F9]'
+                                      isDeployed ? 'text-[#6FA0CC]' : 'text-[#E8FAFF]'
                                     }`}
                                   >
                                     {draft.title}
                                   </p>
                                   {draft.description && (
-                                    <p className="text-xs text-[#94A3B8] leading-relaxed">
+                                    <p className="text-xs text-[#8CC2E8] leading-relaxed">
                                       {draft.description}
                                     </p>
                                   )}
-                                  <div className="flex items-center gap-2 text-xs text-[#64748B] flex-wrap tabular-nums">
+                                  <div className="flex items-center gap-2 text-xs text-[#6FA0CC] flex-wrap tabular-nums">
                                     <span style={{ color: attrColor }} className="font-medium">
                                       {copy.attributes[draft.category]}
                                     </span>
                                     <span aria-hidden="true">·</span>
-                                    <span className="font-mono text-[#38BDF8]">
+                                    <span className="font-mono text-[#38D4FF]">
                                       +{DIFFICULTY_XP[draft.difficulty] ?? 60} XP
                                     </span>
                                     <span aria-hidden="true">·</span>

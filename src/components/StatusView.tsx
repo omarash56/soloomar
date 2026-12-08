@@ -57,7 +57,7 @@ const ATTRIBUTE_CODE: Record<AttributeKey, string> = {
   discipline: 'VIT',
 };
 
-const MICRO_HEAT_COLORS = ['#161B22', '#0E4429', '#006D32', '#26A641', '#39D353'];
+const MICRO_HEAT_COLORS = ['#061A3B', '#0E4429', '#006D32', '#26A641', '#39D353'];
 
 export function StatusView({
   onNavigate,
@@ -152,43 +152,43 @@ export function StatusView({
         <div className="flex flex-col sm:flex-row items-center justify-center gap-6 sm:gap-10 py-1">
           <div className="flex flex-col items-center justify-center shrink-0 min-w-[110px]">
             <div className="flex items-baseline gap-1">
-              <span className="text-5xl sm:text-6xl font-extrabold font-display leading-none text-[#F8FAFC] tabular-nums tracking-tight">
+              <span className="text-5xl sm:text-6xl font-extrabold font-display leading-none text-[#F4FBFF] tabular-nums tracking-tight">
                 {player.level}
               </span>
-              <span className="text-sm font-mono font-semibold text-[#64748B] tabular-nums">
+              <span className="text-sm font-mono font-semibold text-[#6FA0CC] tabular-nums">
                 /{MAX_LEVEL}
               </span>
             </div>
-            <span className="text-[11px] font-mono font-semibold tracking-[0.22em] text-[#94A3B8] mt-1.5 uppercase">
+            <span className="text-[11px] font-mono font-semibold tracking-[0.22em] text-[#8CC2E8] mt-1.5 uppercase">
               {copy.status.levelWord}
             </span>
           </div>
 
           <div
-            className="hidden sm:block w-px h-16 bg-white/10"
+            className="hidden sm:block w-px h-16 bg-[#00A3FF]/22"
             aria-hidden="true"
           />
 
           <div className="space-y-1.5 text-center sm:text-start min-w-0">
-            <h2 className="text-2xl sm:text-3xl font-bold text-[#F8FAFC] truncate">
+            <h2 className="text-2xl sm:text-3xl font-bold text-[#F4FBFF] truncate">
               {player.name || (lang === 'ar' ? 'اللاعب' : 'Player')}
             </h2>
 
             <div className="space-y-1 text-sm">
               <div className="flex items-center justify-center sm:justify-start gap-2 flex-wrap">
-                <span className="text-xs font-mono text-[#64748B]">
+                <span className="text-xs font-mono text-[#6FA0CC]">
                   {copy.status.jobLabel}:
                 </span>
                 <span className="font-bold" style={{ color: rankTier.color }}>
                   {lang === 'ar' ? rankTier.labelAr : rankTier.labelEn}
                 </span>
-                <span className="text-xs font-mono text-[#64748B] tabular-nums">
+                <span className="text-xs font-mono text-[#6FA0CC] tabular-nums">
                   ({copy.common.lvShort} {rankTier.minLevel}–{rankTier.maxLevel})
                 </span>
               </div>
 
               <div className="flex items-center justify-center sm:justify-start gap-2 flex-wrap">
-                <span className="text-xs font-mono text-[#64748B]">
+                <span className="text-xs font-mono text-[#6FA0CC]">
                   {copy.status.titleLabel}:
                 </span>
                 <span className="font-semibold" style={{ color: equippedTitle.accentColor }}>
@@ -213,7 +213,7 @@ export function StatusView({
               </div>
               <div className="flex-1 min-w-0 space-y-1.5">
                 <div className="flex items-center justify-between text-xs tabular-nums">
-                  <span className="font-medium text-[#E2E8F0]">{copy.status.hpQuotaLabel}</span>
+                  <span className="font-medium text-[#D6F2FF]">{copy.status.hpQuotaLabel}</span>
                   <span className="font-mono font-semibold text-[#FB7185]">
                     {todayCompleted} / {player.dailyQuota}
                   </span>
@@ -229,15 +229,15 @@ export function StatusView({
 
             <div className="md:col-span-5 flex items-center gap-3">
               <div className="flex flex-col items-center shrink-0 w-9">
-                <Zap className="w-4 h-4 text-[#38BDF8]" />
-                <span className="text-[10px] font-mono font-semibold text-[#38BDF8] mt-0.5">
+                <Zap className="w-4 h-4 text-[#38D4FF]" />
+                <span className="text-[10px] font-mono font-semibold text-[#38D4FF] mt-0.5">
                   XP
                 </span>
               </div>
               <div className="flex-1 min-w-0 space-y-1.5">
                 <div className="flex items-center justify-between text-xs tabular-nums">
-                  <span className="font-medium text-[#E2E8F0]">{copy.status.mpXpLabel}</span>
-                  <span className="font-mono font-semibold text-[#7DD3FC]">
+                  <span className="font-medium text-[#D6F2FF]">{copy.status.mpXpLabel}</span>
+                  <span className="font-mono font-semibold text-[#5CE1FF]">
                     {isMaxLevel
                       ? `${copy.status.maxLevelLabel} · ${MAX_LEVEL}`
                       : `${player.currentXp} / ${requiredXp}`}
@@ -252,7 +252,7 @@ export function StatusView({
               </div>
             </div>
 
-            <div className="md:col-span-2 flex md:flex-col items-center justify-center gap-2.5 md:gap-1 border-t md:border-t-0 md:border-s border-white/8 pt-3 md:pt-0 md:ps-3">
+            <div className="md:col-span-2 flex md:flex-col items-center justify-center gap-2.5 md:gap-1 border-t md:border-t-0 md:border-s border-[#9BE7FF]/20 pt-3 md:pt-0 md:ps-3">
               <div className="relative w-11 h-11 flex items-center justify-center">
                 <svg className="w-full h-full -rotate-90" viewBox="0 0 48 48" aria-hidden="true">
                   <circle
@@ -268,7 +268,7 @@ export function StatusView({
                     cy="24"
                     r={dialR}
                     fill="none"
-                    stroke="#38BDF8"
+                    stroke="#38D4FF"
                     strokeWidth="3.5"
                     strokeDasharray={dialCirc}
                     strokeDashoffset={dialOffset}
@@ -276,11 +276,11 @@ export function StatusView({
                     className="transition-all duration-500"
                   />
                 </svg>
-                <span className="absolute text-[11px] font-mono font-bold text-[#F8FAFC] tabular-nums">
+                <span className="absolute text-[11px] font-mono font-bold text-[#F4FBFF] tabular-nums">
                   {totalFocusMinutes}
                 </span>
               </div>
-              <span className="text-[10px] font-mono text-[#94A3B8] whitespace-nowrap">
+              <span className="text-[10px] font-mono text-[#8CC2E8] whitespace-nowrap">
                 {copy.status.focusDialLabel}: {totalFocusMinutes} {copy.common.minutes}
               </span>
             </div>
@@ -301,24 +301,24 @@ export function StatusView({
                 <div key={key} className="space-y-2">
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2 min-w-0">
-                      <Icon className="w-4 h-4 text-[#94A3B8] shrink-0" />
-                      <span className="font-mono text-xs font-bold text-[#38BDF8]">
+                      <Icon className="w-4 h-4 text-[#8CC2E8] shrink-0" />
+                      <span className="font-mono text-xs font-bold text-[#38D4FF]">
                         {ATTRIBUTE_CODE[key]}
                       </span>
-                      <span className="text-sm font-semibold text-[#F1F5F9] truncate">
+                      <span className="text-sm font-semibold text-[#E8FAFF] truncate">
                         {copy.attributes[key]}
                       </span>
                     </div>
 
                     <div className="flex items-baseline gap-2 font-mono tabular-nums shrink-0">
-                      <span className="text-lg font-bold text-[#F8FAFC]">{attr.level}</span>
+                      <span className="text-lg font-bold text-[#F4FBFF]">{attr.level}</span>
                       <span className="text-xs font-semibold text-[#4ADE80]">
                         (+{attr.xp} XP)
                       </span>
                     </div>
                   </div>
 
-                  <div className="h-1.5 w-full rounded-full bg-white/[0.06] overflow-hidden">
+                  <div className="h-1.5 w-full rounded-full bg-[#072149]/80 overflow-hidden">
                     <div
                       className="h-full rounded-full transition-all duration-500"
                       style={{
@@ -333,22 +333,22 @@ export function StatusView({
           </div>
 
           {/* Unboxed Summary Strip + 28-Day GitHub Micro Contribution Strip */}
-          <div className="pt-4 border-t border-white/8 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs text-[#94A3B8] font-mono tabular-nums">
+          <div className="pt-4 border-t border-[#9BE7FF]/20 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs text-[#8CC2E8] font-mono tabular-nums">
             <div className="flex items-center gap-2 flex-wrap">
               <span>{copy.status.totalXp}:</span>
-              <span className="font-semibold text-[#F8FAFC]">{player.totalXp} XP</span>
-              <span aria-hidden="true" className="text-white/20">
+              <span className="font-semibold text-[#F4FBFF]">{player.totalXp} XP</span>
+              <span aria-hidden="true" className="text-[#38D4FF]/40">
                 ·
               </span>
               <span>{copy.status.completedQuests}:</span>
               <span className="font-semibold text-[#4ADE80]">{completedTotal}</span>
-              <span aria-hidden="true" className="text-white/20">
+              <span aria-hidden="true" className="text-[#38D4FF]/40">
                 ·
               </span>
               <span className="inline-flex items-center gap-1">
                 <Flame className="w-3.5 h-3.5 text-[#FBBF24]" />
                 {copy.status.activeStreak}:{' '}
-                <strong className="text-[#F8FAFC]">
+                <strong className="text-[#F4FBFF]">
                   {currentStreak} {currentStreak === 1 ? copy.common.day : copy.common.days}
                 </strong>
               </span>
@@ -358,14 +358,14 @@ export function StatusView({
               type="button"
               onClick={() => onNavigate('review')}
               title={copy.review.heatmapTitle}
-              className="inline-flex items-center gap-2 text-[#94A3B8] hover:text-[#F8FAFC] transition-colors cursor-pointer self-start md:self-auto"
+              className="inline-flex items-center gap-2 text-[#8CC2E8] hover:text-[#F4FBFF] transition-colors cursor-pointer self-start md:self-auto"
             >
               <Activity className="w-3.5 h-3.5 text-[#39D353]" />
               <span className="inline-flex items-center gap-[3px]" dir="ltr">
                 {microDays.map((d) => (
                   <span
                     key={d.dateKey}
-                    className="w-2.5 h-2.5 rounded-[2px] border border-white/[0.06]"
+                    className="w-2.5 h-2.5 rounded-[2px] border border-[#9BE7FF]/15"
                     style={{ backgroundColor: MICRO_HEAT_COLORS[d.level] }}
                   />
                 ))}
@@ -378,8 +378,8 @@ export function StatusView({
       {/* Daily Rituals & Command Strip */}
       <section className="sys-panel rounded-lg p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-0.5">
-          <h3 className="text-sm font-bold text-[#F8FAFC]">{copy.rituals.sectionTitle}</h3>
-          <div className="flex items-center gap-2 text-xs text-[#64748B] flex-wrap">
+          <h3 className="text-sm font-bold text-[#F4FBFF]">{copy.rituals.sectionTitle}</h3>
+          <div className="flex items-center gap-2 text-xs text-[#6FA0CC] flex-wrap">
             <span>
               {todayRitual.morningCompletedAt ? copy.rituals.morningDone : copy.rituals.morningBtn}
             </span>
@@ -405,7 +405,7 @@ export function StatusView({
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
               todayRitual.morningCompletedAt
                 ? 'bg-[#072018] border-[#22C55E]/40 text-[#86EFAC]'
-                : 'bg-white/[0.04] hover:bg-white/[0.08] border-white/10 text-[#FDE68A]'
+                : 'bg-[#051938]/70 hover:bg-[#082654]/85 border-[#1B4B8A] text-[#FDE68A]'
             }`}
           >
             {todayRitual.morningCompletedAt ? (
@@ -422,7 +422,7 @@ export function StatusView({
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
               todayRitual.eveningCompletedAt
                 ? 'bg-[#072018] border-[#22C55E]/40 text-[#86EFAC]'
-                : 'bg-white/[0.04] hover:bg-white/[0.08] border-white/10 text-[#CBD5E1]'
+                : 'bg-[#051938]/70 hover:bg-[#082654]/85 border-[#1B4B8A] text-[#C6E8FF]'
             }`}
           >
             {todayRitual.eveningCompletedAt ? (
@@ -436,9 +436,9 @@ export function StatusView({
           <button
             type="button"
             onClick={onOpenQuickCapture}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-medium text-[#CBD5E1] hover:text-white transition-colors whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#051938]/70 hover:bg-[#082654]/85 border border-[#1B4B8A] text-xs font-medium text-[#C6E8FF] hover:text-white transition-colors whitespace-nowrap cursor-pointer"
           >
-            <Zap className="w-3.5 h-3.5 text-[#38BDF8]" />
+            <Zap className="w-3.5 h-3.5 text-[#38D4FF]" />
             <span>
               {copy.quickCapture.triggerLabel}
               {state.inboxItems.length > 0 ? ` (${state.inboxItems.length})` : ''}
@@ -449,18 +449,18 @@ export function StatusView({
 
       {/* Random Daily System Challenges */}
       <section className="sys-panel rounded-lg p-5 sm:p-6 space-y-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-white/8">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#9BE7FF]/20">
           <div className="space-y-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <Zap className="w-4 h-4 text-[#38BDF8] shrink-0" />
-              <h3 className="text-base font-bold text-[#F8FAFC]">
+              <Zap className="w-4 h-4 text-[#38D4FF] shrink-0" />
+              <h3 className="text-base font-bold text-[#F4FBFF]">
                 {copy.systemChallenges.sectionTitle}
               </h3>
-              <span className="font-mono text-xs font-semibold text-[#38BDF8] tabular-nums">
+              <span className="font-mono text-xs font-semibold text-[#38D4FF] tabular-nums">
                 {issuedTodayCount}/{DAILY_SYSTEM_CHALLENGE_LIMIT}
               </span>
             </div>
-            <p className="text-xs text-[#94A3B8] leading-relaxed">
+            <p className="text-xs text-[#8CC2E8] leading-relaxed">
               {copy.systemChallenges.sectionSubtitle}
             </p>
           </div>
@@ -472,7 +472,7 @@ export function StatusView({
             className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
               canSummonMore
                 ? 'sys-btn-primary cursor-pointer'
-                : 'border border-white/10 bg-white/[0.02] text-[#64748B] cursor-not-allowed'
+                : 'border border-[#1B4B8A] bg-[#041430]/55 text-[#6FA0CC] cursor-not-allowed'
             }`}
           >
             <BellRing className="w-3.5 h-3.5" />
@@ -486,11 +486,11 @@ export function StatusView({
 
         {todayChallengeLog.challenges.length === 0 ? (
           <div className="py-5 text-center space-y-1">
-            <p className="text-sm text-[#94A3B8]">{copy.systemChallenges.emptyToday}</p>
-            <p className="text-xs text-[#64748B]">{copy.systemChallenges.noRepeatNote}</p>
+            <p className="text-sm text-[#8CC2E8]">{copy.systemChallenges.emptyToday}</p>
+            <p className="text-xs text-[#6FA0CC]">{copy.systemChallenges.noRepeatNote}</p>
           </div>
         ) : (
-          <div className="divide-y divide-white/6">
+          <div className="divide-y divide-[#9BE7FF]/18">
             {todayChallengeLog.challenges.map((ch) => {
               const title = lang === 'ar' ? ch.titleAr : ch.titleEn;
               const desc = lang === 'ar' ? ch.descriptionAr : ch.descriptionEn;
@@ -504,28 +504,28 @@ export function StatusView({
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-mono text-xs text-[#38BDF8] tabular-nums">
+                      <span className="font-mono text-xs text-[#38D4FF] tabular-nums">
                         #{ch.slotIndex}
                       </span>
                       <p
                         className={`text-sm font-semibold ${
                           ch.status === 'completed'
-                            ? 'text-[#64748B] line-through'
+                            ? 'text-[#6FA0CC] line-through'
                             : ch.status === 'declined'
-                              ? 'text-[#64748B]'
-                              : 'text-[#F8FAFC]'
+                              ? 'text-[#6FA0CC]'
+                              : 'text-[#F4FBFF]'
                         }`}
                       >
                         {title}
                       </p>
                     </div>
-                    <p className="text-xs text-[#94A3B8] leading-relaxed">{desc}</p>
-                    <div className="flex items-center gap-2 text-xs text-[#64748B] flex-wrap tabular-nums">
+                    <p className="text-xs text-[#8CC2E8] leading-relaxed">{desc}</p>
+                    <div className="flex items-center gap-2 text-xs text-[#6FA0CC] flex-wrap tabular-nums">
                       <span style={{ color: attrColor }} className="font-medium">
                         {copy.attributes[ch.category]}
                       </span>
                       <span aria-hidden="true">·</span>
-                      <span className="font-mono text-[#38BDF8] font-medium">
+                      <span className="font-mono text-[#38D4FF] font-medium">
                         +{ch.xpReward} XP
                       </span>
                       <span aria-hidden="true">·</span>
@@ -548,7 +548,7 @@ export function StatusView({
                         <button
                           type="button"
                           onClick={() => respondToSystemChallenge(ch.id, false)}
-                          className="px-3 py-1.5 rounded-md border border-white/12 text-xs font-medium text-[#CBD5E1] hover:text-white hover:bg-white/5 transition-colors whitespace-nowrap cursor-pointer"
+                          className="px-3 py-1.5 rounded-md border border-[#225CA6] text-xs font-medium text-[#C6E8FF] hover:text-white hover:bg-[#051B3B]/75 transition-colors whitespace-nowrap cursor-pointer"
                         >
                           {copy.common.no}
                         </button>
@@ -574,7 +574,7 @@ export function StatusView({
                     )}
 
                     {ch.status === 'declined' && (
-                      <span className="text-xs font-medium text-[#64748B] whitespace-nowrap">
+                      <span className="text-xs font-medium text-[#6FA0CC] whitespace-nowrap">
                         {copy.systemChallenges.declinedBadge}
                       </span>
                     )}
@@ -589,12 +589,12 @@ export function StatusView({
       {/* Bottom 2-Column Split: Today's Missions + Upcoming XP Curve */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <section className="lg:col-span-8 sys-panel rounded-lg p-5 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between gap-4 pb-3 border-b border-white/8">
-            <h3 className="text-sm font-bold text-[#F8FAFC]">{copy.status.questInfoHeader}</h3>
+          <div className="flex items-center justify-between gap-4 pb-3 border-b border-[#9BE7FF]/20">
+            <h3 className="text-sm font-bold text-[#F4FBFF]">{copy.status.questInfoHeader}</h3>
             <button
               type="button"
               onClick={() => onNavigate('missions')}
-              className="text-xs font-medium text-[#38BDF8] hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="text-xs font-medium text-[#38D4FF] hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               {copy.status.viewAllMissions}
             </button>
@@ -602,7 +602,7 @@ export function StatusView({
 
           {displayQuests.length === 0 ? (
             <div className="py-8 text-center space-y-3">
-              <p className="text-sm text-[#94A3B8] max-w-md mx-auto leading-relaxed">
+              <p className="text-sm text-[#8CC2E8] max-w-md mx-auto leading-relaxed">
                 {copy.status.emptyToday}
               </p>
               <button
@@ -615,7 +615,7 @@ export function StatusView({
               </button>
             </div>
           ) : (
-            <div className="divide-y divide-white/6">
+            <div className="divide-y divide-[#9BE7FF]/18">
               {displayQuests.map((quest) => {
                 const attrColor = ATTRIBUTE_META[quest.category].color;
                 const isDone = quest.status === 'completed';
@@ -631,7 +631,7 @@ export function StatusView({
                           className={`w-4 h-4 rounded-xs border flex items-center justify-center shrink-0 ${
                             isDone
                               ? 'border-[#4ADE80] bg-[#4ADE80]/20 text-[#4ADE80]'
-                              : 'border-white/25 bg-transparent'
+                              : 'border-[#5CE1FF]/55 bg-transparent'
                           }`}
                           aria-hidden="true"
                         >
@@ -642,13 +642,13 @@ export function StatusView({
                         )}
                         <p
                           className={`text-sm font-semibold truncate ${
-                            isDone ? 'text-[#64748B] line-through' : 'text-[#F1F5F9]'
+                            isDone ? 'text-[#6FA0CC] line-through' : 'text-[#E8FAFF]'
                           }`}
                         >
                           {quest.title}
                         </p>
                       </div>
-                      <div className="flex items-center gap-2 text-xs text-[#64748B] flex-wrap tabular-nums ps-6">
+                      <div className="flex items-center gap-2 text-xs text-[#6FA0CC] flex-wrap tabular-nums ps-6">
                         {isTop3 && (
                           <>
                             <span className="font-semibold text-[#FBBF24]">
@@ -661,7 +661,7 @@ export function StatusView({
                           {copy.attributes[quest.category]}
                         </span>
                         <span aria-hidden="true">·</span>
-                        <span className="font-mono text-[#38BDF8]">+{quest.xpReward} XP</span>
+                        <span className="font-mono text-[#38D4FF]">+{quest.xpReward} XP</span>
                         <span aria-hidden="true">·</span>
                         <span>{copy.difficulties[quest.difficulty]}</span>
                         {quest.scheduledTime && (
@@ -677,7 +677,7 @@ export function StatusView({
                       <button
                         type="button"
                         onClick={() => onStartTrial(quest)}
-                        className="px-3.5 py-1.5 rounded-md bg-white/[0.06] hover:bg-[#38BDF8] border border-white/10 hover:border-transparent text-xs font-semibold text-[#E2E8F0] hover:text-[#06131F] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                        className="px-3.5 py-1.5 rounded-md bg-[#072149]/80 hover:bg-[#38D4FF] border border-[#1B4B8A] hover:border-transparent text-xs font-semibold text-[#D6F2FF] hover:text-[#021024] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                       >
                         {copy.common.verifyAndComplete}
                       </button>
@@ -693,8 +693,8 @@ export function StatusView({
           )}
 
           {todayPending.length > 0 && (
-            <div className="pt-3 border-t border-white/8 text-xs text-[#94A3B8] leading-relaxed">
-              <span className="font-semibold text-[#38BDF8]">{copy.status.warningPrefix}</span>{' '}
+            <div className="pt-3 border-t border-[#9BE7FF]/20 text-xs text-[#8CC2E8] leading-relaxed">
+              <span className="font-semibold text-[#38D4FF]">{copy.status.warningPrefix}</span>{' '}
               <span>{copy.status.warningText}</span>
             </div>
           )}
@@ -702,9 +702,9 @@ export function StatusView({
 
         {/* Upcoming XP Curve */}
         <section className="lg:col-span-4 sys-panel rounded-lg p-5 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/8">
-            <h3 className="text-sm font-bold text-[#F8FAFC]">{copy.status.xpCurveTitle}</h3>
-            <Trophy className="w-4 h-4 text-[#38BDF8] shrink-0" />
+          <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#9BE7FF]/20">
+            <h3 className="text-sm font-bold text-[#F4FBFF]">{copy.status.xpCurveTitle}</h3>
+            <Trophy className="w-4 h-4 text-[#38D4FF] shrink-0" />
           </div>
 
           {upcomingLevels.length === 0 ? (
@@ -712,10 +712,10 @@ export function StatusView({
               <p className="text-base font-bold text-[#4ADE80]">
                 [SSS · {copy.common.lvShort} {MAX_LEVEL}]
               </p>
-              <p className="text-xs text-[#94A3B8]">{copy.status.pinnacleReached}</p>
+              <p className="text-xs text-[#8CC2E8]">{copy.status.pinnacleReached}</p>
             </div>
           ) : (
-            <div className="divide-y divide-white/6">
+            <div className="divide-y divide-[#9BE7FF]/18">
               {upcomingLevels.map((row) => (
                 <div
                   key={row.level}
@@ -724,7 +724,7 @@ export function StatusView({
                   <div className="flex items-center gap-2 min-w-0">
                     <span
                       className={`font-mono font-semibold whitespace-nowrap ${
-                        row.isCurrent ? 'text-[#38BDF8]' : 'text-[#CBD5E1]'
+                        row.isCurrent ? 'text-[#38D4FF]' : 'text-[#C6E8FF]'
                       }`}
                     >
                       {copy.common.lvShort} {row.level} → {row.nextLevel}
@@ -745,7 +745,7 @@ export function StatusView({
                   </div>
                   <span
                     className={`font-mono font-medium whitespace-nowrap ${
-                      row.isCurrent ? 'text-[#F8FAFC]' : 'text-[#64748B]'
+                      row.isCurrent ? 'text-[#F4FBFF]' : 'text-[#6FA0CC]'
                     }`}
                   >
                     {row.xpNeeded} XP

@@ -34,7 +34,7 @@ function NotionBlockPreview({
   const lines = content.split('\n');
 
   return (
-    <div className="space-y-2 text-sm text-[#CBD5E1] leading-relaxed">
+    <div className="space-y-2 text-sm text-[#C6E8FF] leading-relaxed">
       {lines.map((line, idx) => {
         const trimmed = line.trim();
         if (!trimmed) {
@@ -49,18 +49,18 @@ function NotionBlockPreview({
               key={idx}
               type="button"
               onClick={() => onToggleTaskLine(idx)}
-              className="w-full flex items-start gap-2.5 text-start py-0.5 hover:bg-white/[0.03] rounded-sm px-1 -mx-1 transition-colors cursor-pointer"
+              className="w-full flex items-start gap-2.5 text-start py-0.5 hover:bg-[#041530]/65 rounded-sm px-1 -mx-1 transition-colors cursor-pointer"
             >
               <span
                 className={`mt-0.5 w-4 h-4 rounded-xs border flex items-center justify-center shrink-0 transition-colors ${
                   checked
-                    ? 'bg-[#38BDF8] border-[#38BDF8] text-[#06131F]'
-                    : 'border-white/25 bg-transparent'
+                    ? 'bg-[#38D4FF] border-[#38D4FF] text-[#021024]'
+                    : 'border-[#5CE1FF]/55 bg-transparent'
                 }`}
               >
                 {checked && <Check className="w-3 h-3" />}
               </span>
-              <span className={checked ? 'line-through text-[#64748B]' : 'text-[#E2E8F0]'}>
+              <span className={checked ? 'line-through text-[#6FA0CC]' : 'text-[#D6F2FF]'}>
                 {taskMatch[3]}
               </span>
             </button>
@@ -69,7 +69,7 @@ function NotionBlockPreview({
 
         if (trimmed.startsWith('### ')) {
           return (
-            <h4 key={idx} className="text-sm font-bold text-[#F8FAFC] pt-2">
+            <h4 key={idx} className="text-sm font-bold text-[#F4FBFF] pt-2">
               {trimmed.slice(4)}
             </h4>
           );
@@ -77,7 +77,7 @@ function NotionBlockPreview({
 
         if (trimmed.startsWith('## ')) {
           return (
-            <h3 key={idx} className="text-base font-bold text-[#F8FAFC] pt-2.5 border-b border-white/8 pb-1">
+            <h3 key={idx} className="text-base font-bold text-[#F4FBFF] pt-2.5 border-b border-[#9BE7FF]/20 pb-1">
               {trimmed.slice(3)}
             </h3>
           );
@@ -85,7 +85,7 @@ function NotionBlockPreview({
 
         if (trimmed.startsWith('# ')) {
           return (
-            <h2 key={idx} className="text-lg font-bold text-[#F8FAFC] pt-2">
+            <h2 key={idx} className="text-lg font-bold text-[#F4FBFF] pt-2">
               {trimmed.slice(2)}
             </h2>
           );
@@ -95,7 +95,7 @@ function NotionBlockPreview({
           return (
             <div
               key={idx}
-              className="px-3.5 py-2.5 rounded-md bg-white/[0.03] border border-white/10 text-xs sm:text-sm text-[#BAE6FD]"
+              className="px-3.5 py-2.5 rounded-md bg-[#041530]/65 border border-[#1B4B8A] text-xs sm:text-sm text-[#C6E8FF]"
             >
               {trimmed.slice(2)}
             </div>
@@ -105,7 +105,7 @@ function NotionBlockPreview({
         if (/^[-*•]\s+/.test(trimmed)) {
           return (
             <div key={idx} className="flex items-start gap-2 ps-1">
-              <span className="text-[#38BDF8] select-none">•</span>
+              <span className="text-[#38D4FF] select-none">•</span>
               <span>{trimmed.replace(/^[-*•]\s+/, '')}</span>
             </div>
           );
@@ -288,10 +288,10 @@ export function KnowledgeVaultView() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="space-y-1">
-          <h2 className="text-2xl font-bold text-[#F8FAFC] tracking-tight">
+          <h2 className="text-2xl font-bold text-[#F4FBFF] tracking-tight">
             {copy.vault.title}
           </h2>
-          <p className="text-sm text-[#94A3B8] max-w-2xl leading-relaxed">
+          <p className="text-sm text-[#8CC2E8] max-w-2xl leading-relaxed">
             {copy.vault.subtitle}
           </p>
         </div>
@@ -311,7 +311,7 @@ export function KnowledgeVaultView() {
         {/* LEFT PANE: Page Tree, Search & Filters */}
         <aside className="lg:col-span-4 sys-panel rounded-lg p-3.5 space-y-3">
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-[#64748B] absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-[#6FA0CC] absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none" />
             <input
               type="text"
               value={search}
@@ -323,7 +323,7 @@ export function KnowledgeVaultView() {
 
           {/* Mode + Category Compact Filters */}
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="inline-flex items-center p-0.5 rounded-md bg-white/[0.03] border border-white/8">
+            <div className="inline-flex items-center p-0.5 rounded-md bg-[#041530]/65 border border-[#9BE7FF]/20">
               {(['all', 'pinned', 'trial'] as const).map((m) => (
                 <button
                   key={m}
@@ -331,8 +331,8 @@ export function KnowledgeVaultView() {
                   onClick={() => setModeFilter(m)}
                   className={`px-2 py-1 rounded-sm text-[11px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
                     modeFilter === m
-                      ? 'bg-white/12 text-[#F8FAFC]'
-                      : 'text-[#94A3B8] hover:text-white'
+                      ? 'bg-[#0A3066]/85 text-[#F4FBFF]'
+                      : 'text-[#8CC2E8] hover:text-white'
                   }`}
                 >
                   {m === 'all'
@@ -360,11 +360,11 @@ export function KnowledgeVaultView() {
           </div>
 
           {/* Notion-Style Page Tree List */}
-          <div className="max-h-[560px] overflow-y-auto divide-y divide-white/6 pt-1">
+          <div className="max-h-[560px] overflow-y-auto divide-y divide-[#9BE7FF]/18 pt-1">
             {filteredNotes.length === 0 ? (
               <div className="py-10 text-center space-y-2">
-                <BookMarked className="w-6 h-6 text-[#475569] mx-auto" />
-                <p className="text-xs text-[#94A3B8]">{copy.vault.emptyTitle}</p>
+                <BookMarked className="w-6 h-6 text-[#4B82B8] mx-auto" />
+                <p className="text-xs text-[#8CC2E8]">{copy.vault.emptyTitle}</p>
               </div>
             ) : (
               filteredNotes.map((note) => {
@@ -378,8 +378,8 @@ export function KnowledgeVaultView() {
                     onClick={() => handleSelectNote(note)}
                     className={`w-full text-start px-2.5 py-2.5 rounded-md transition-colors flex items-start justify-between gap-2 cursor-pointer ${
                       isSelected
-                        ? 'bg-white/[0.09] text-[#F8FAFC]'
-                        : 'hover:bg-white/[0.04] text-[#CBD5E1]'
+                        ? 'bg-[#00A3FF]/20 text-[#F4FBFF]'
+                        : 'hover:bg-[#051938]/70 text-[#C6E8FF]'
                     }`}
                   >
                     <div className="flex items-start gap-2 min-w-0">
@@ -389,7 +389,7 @@ export function KnowledgeVaultView() {
                       />
                       <div className="min-w-0 space-y-0.5">
                         <p className="text-xs font-semibold truncate">{note.title}</p>
-                        <p className="text-[11px] text-[#64748B] truncate">
+                        <p className="text-[11px] text-[#6FA0CC] truncate">
                           {note.content.replace(/[#>*[\]]/g, '').slice(0, 64)}
                         </p>
                       </div>
@@ -408,9 +408,9 @@ export function KnowledgeVaultView() {
         <section className="lg:col-span-8 sys-panel rounded-lg p-5 sm:p-7 min-h-[520px] flex flex-col">
           {!isCreatingNew && !activeNote ? (
             <div className="flex-1 flex flex-col items-center justify-center text-center py-14 space-y-3">
-              <BookMarked className="w-9 h-9 text-[#38BDF8]/50" />
-              <h3 className="text-base font-bold text-[#F8FAFC]">{copy.vault.emptyTitle}</h3>
-              <p className="text-sm text-[#94A3B8] max-w-md leading-relaxed">
+              <BookMarked className="w-9 h-9 text-[#38D4FF]/60" />
+              <h3 className="text-base font-bold text-[#F4FBFF]">{copy.vault.emptyTitle}</h3>
+              <p className="text-sm text-[#8CC2E8] max-w-md leading-relaxed">
                 {copy.vault.emptyDesc}
               </p>
               <button
@@ -425,16 +425,16 @@ export function KnowledgeVaultView() {
           ) : (
             <form onSubmit={handleSaveDocument} className="flex-1 flex flex-col space-y-5">
               {/* Document Top Action Bar */}
-              <div className="flex items-center justify-between gap-3 pb-3 border-b border-white/8 flex-wrap">
-                <div className="inline-flex items-center p-0.5 rounded-md bg-white/[0.04] border border-white/8">
+              <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#9BE7FF]/20 flex-wrap">
+                <div className="inline-flex items-center p-0.5 rounded-md bg-[#051938]/70 border border-[#9BE7FF]/20">
                   <button
                     type="button"
                     disabled={isCreatingNew}
                     onClick={() => setEditorMode('preview')}
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 ${
                       editorMode === 'preview'
-                        ? 'bg-white/12 text-[#F8FAFC]'
-                        : 'text-[#94A3B8] hover:text-white'
+                        ? 'bg-[#0A3066]/85 text-[#F4FBFF]'
+                        : 'text-[#8CC2E8] hover:text-white'
                     }`}
                   >
                     <Eye className="w-3.5 h-3.5" />
@@ -445,8 +445,8 @@ export function KnowledgeVaultView() {
                     onClick={() => setEditorMode('edit')}
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-xs font-medium transition-colors cursor-pointer ${
                       editorMode === 'edit'
-                        ? 'bg-white/12 text-[#F8FAFC]'
-                        : 'text-[#94A3B8] hover:text-white'
+                        ? 'bg-[#0A3066]/85 text-[#F4FBFF]'
+                        : 'text-[#8CC2E8] hover:text-white'
                     }`}
                   >
                     <Edit3 className="w-3.5 h-3.5" />
@@ -467,10 +467,10 @@ export function KnowledgeVaultView() {
                         type="button"
                         onClick={() => togglePinKnowledgeNote(activeNote.id)}
                         aria-label={copy.vault.pinnedOnly}
-                        className={`p-1.5 rounded-md border border-white/8 transition-colors cursor-pointer ${
+                        className={`p-1.5 rounded-md border border-[#9BE7FF]/20 transition-colors cursor-pointer ${
                           activeNote.pinned
                             ? 'bg-[#FBBF24]/15 text-[#FBBF24] border-[#FBBF24]/35'
-                            : 'text-[#94A3B8] hover:text-white hover:bg-white/5'
+                            : 'text-[#8CC2E8] hover:text-white hover:bg-[#051B3B]/75'
                         }`}
                       >
                         <Pin className="w-3.5 h-3.5" />
@@ -482,7 +482,7 @@ export function KnowledgeVaultView() {
                           setSelectedNoteId(null);
                         }}
                         aria-label={copy.common.delete}
-                        className="p-1.5 rounded-md border border-white/8 text-[#94A3B8] hover:text-[#FB7185] hover:bg-white/5 transition-colors cursor-pointer"
+                        className="p-1.5 rounded-md border border-[#9BE7FF]/20 text-[#8CC2E8] hover:text-[#FB7185] hover:bg-[#051B3B]/75 transition-colors cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -510,18 +510,18 @@ export function KnowledgeVaultView() {
                   value={draftTitle}
                   onChange={(e) => setDraftTitle(e.target.value)}
                   placeholder={copy.vault.fieldTitlePlaceholder}
-                  className="w-full bg-transparent text-2xl font-bold text-[#F8FAFC] placeholder-[#475569] focus:outline-none"
+                  className="w-full bg-transparent text-2xl font-bold text-[#F4FBFF] placeholder-[#5C8AB8] focus:outline-none"
                 />
               ) : (
-                <h2 className="text-2xl font-bold text-[#F8FAFC] leading-snug">
+                <h2 className="text-2xl font-bold text-[#F4FBFF] leading-snug">
                   {activeNote?.title}
                 </h2>
               )}
 
               {/* Notion-Style Clean Inline Page Properties */}
-              <div className="rounded-lg border border-white/8 bg-white/[0.02] divide-y divide-white/6 text-xs">
+              <div className="rounded-lg border border-[#9BE7FF]/20 bg-[#041430]/55 divide-y divide-[#9BE7FF]/18 text-xs">
                 <div className="px-3.5 py-2 flex items-center justify-between gap-4">
-                  <span className="text-[#64748B] inline-flex items-center gap-1.5 shrink-0">
+                  <span className="text-[#6FA0CC] inline-flex items-center gap-1.5 shrink-0">
                     <Hash className="w-3.5 h-3.5" />
                     {copy.missions.fieldCategory}
                   </span>
@@ -548,7 +548,7 @@ export function KnowledgeVaultView() {
                 </div>
 
                 <div className="px-3.5 py-2 flex items-center justify-between gap-4">
-                  <span className="text-[#64748B] inline-flex items-center gap-1.5 shrink-0">
+                  <span className="text-[#6FA0CC] inline-flex items-center gap-1.5 shrink-0">
                     <Tag className="w-3.5 h-3.5" />
                     {copy.vault.fieldTags}
                   </span>
@@ -561,7 +561,7 @@ export function KnowledgeVaultView() {
                       className="sys-input flex-1 max-w-xs px-2 py-1 rounded-sm text-xs"
                     />
                   ) : (
-                    <span className="font-mono text-[#94A3B8] truncate">
+                    <span className="font-mono text-[#8CC2E8] truncate">
                       {activeNote && activeNote.tags.length > 0
                         ? activeNote.tags.map((t) => `#${t}`).join('  ')
                         : '—'}
@@ -570,7 +570,7 @@ export function KnowledgeVaultView() {
                 </div>
 
                 <div className="px-3.5 py-2 flex items-center justify-between gap-4">
-                  <span className="text-[#64748B] inline-flex items-center gap-1.5 shrink-0">
+                  <span className="text-[#6FA0CC] inline-flex items-center gap-1.5 shrink-0">
                     <Link2 className="w-3.5 h-3.5" />
                     {copy.vault.fieldUrl}
                   </span>
@@ -587,18 +587,18 @@ export function KnowledgeVaultView() {
                       href={activeNote.resourceUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-mono text-[#38BDF8] hover:text-white truncate max-w-xs"
+                      className="inline-flex items-center gap-1 font-mono text-[#38D4FF] hover:text-white truncate max-w-xs"
                     >
                       <ExternalLink className="w-3 h-3 shrink-0" />
                       <span className="truncate">{activeNote.resourceUrl}</span>
                     </a>
                   ) : (
-                    <span className="text-[#475569]">—</span>
+                    <span className="text-[#4B82B8]">—</span>
                   )}
                 </div>
 
                 {activeNote && !isCreatingNew && (
-                  <div className="px-3.5 py-2 flex items-center justify-between gap-4 text-[#64748B] tabular-nums">
+                  <div className="px-3.5 py-2 flex items-center justify-between gap-4 text-[#6FA0CC] tabular-nums">
                     <span>{getSourceLabel(activeNote.sourceType)}</span>
                     <span className="font-mono text-[11px]">
                       {new Date(activeNote.updatedAt).toLocaleDateString(
@@ -615,29 +615,29 @@ export function KnowledgeVaultView() {
                 <div className="flex-1 flex flex-col space-y-3">
                   {/* Notion Quick Block Template Inserts */}
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-[11px] text-[#64748B] me-1">
+                    <span className="text-[11px] text-[#6FA0CC] me-1">
                       {lang === 'ar' ? 'إدراج سريع:' : 'Insert block:'}
                     </span>
                     <button
                       type="button"
                       onClick={() => insertTemplate('checklist')}
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white/[0.04] hover:bg-white/[0.08] border border-white/8 text-[11px] text-[#CBD5E1] cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#051938]/70 hover:bg-[#082654]/85 border border-[#9BE7FF]/20 text-[11px] text-[#C6E8FF] cursor-pointer"
                     >
-                      <CheckSquare className="w-3 h-3 text-[#38BDF8]" />
+                      <CheckSquare className="w-3 h-3 text-[#38D4FF]" />
                       <span>{lang === 'ar' ? 'قائمة مهام' : 'Checklist'}</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => insertTemplate('study')}
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white/[0.04] hover:bg-white/[0.08] border border-white/8 text-[11px] text-[#CBD5E1] cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#051938]/70 hover:bg-[#082654]/85 border border-[#9BE7FF]/20 text-[11px] text-[#C6E8FF] cursor-pointer"
                     >
-                      <Sparkles className="w-3 h-3 text-[#38BDF8]" />
+                      <Sparkles className="w-3 h-3 text-[#38D4FF]" />
                       <span>{lang === 'ar' ? 'ملخص دراسة' : 'Study Notes'}</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => insertTemplate('lesson')}
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white/[0.04] hover:bg-white/[0.08] border border-white/8 text-[11px] text-[#CBD5E1] cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#051938]/70 hover:bg-[#082654]/85 border border-[#9BE7FF]/20 text-[11px] text-[#C6E8FF] cursor-pointer"
                     >
                       <FileText className="w-3 h-3 text-[#FBBF24]" />
                       <span>{lang === 'ar' ? 'درس مستفاد' : 'Lesson Learned'}</span>

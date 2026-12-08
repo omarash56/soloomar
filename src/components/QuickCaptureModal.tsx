@@ -132,7 +132,7 @@ export function QuickCaptureModal({
         subtitle: lang === 'ar' ? 'إضافة مهمة جديدة للمخطط' : 'Create a new mission',
         icon: Plus,
         shortcut: ['C'],
-        accent: '#38BDF8',
+        accent: '#38D4FF',
         action: onOpenCreateQuest,
       });
     }
@@ -146,7 +146,7 @@ export function QuickCaptureModal({
           ? `لديك ${state.inboxItems.length} عناصر في الصندوق`
           : `${state.inboxItems.length} items waiting in inbox`,
       icon: Inbox,
-      accent: '#38BDF8',
+      accent: '#38D4FF',
       action: () => setMode('inbox'),
     });
 
@@ -346,28 +346,28 @@ export function QuickCaptureModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/72 backdrop-blur-xs flex items-start justify-center p-4 pt-14 sm:pt-20"
+      className="fixed inset-0 z-50 bg-[#01050E]/78 backdrop-blur-xs flex items-start justify-center p-4 pt-14 sm:pt-20"
       role="dialog"
       aria-modal="true"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl rounded-xl border border-white/14 bg-[#0D111A]/96 backdrop-blur-xl shadow-[0_28px_80px_-16px_rgba(0,0,0,0.9)] overflow-hidden"
+        className="w-full max-w-2xl rounded-xl border border-[#2B78C9]/70 bg-[#030E24]/96 backdrop-blur-xl shadow-[0_28px_80px_-16px_rgba(0,0,0,0.9)] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Mode Tabs (Linear Command Palette | Quick Capture Inbox) */}
-        <div className="px-4 py-2.5 border-b border-white/8 flex items-center justify-between gap-3">
-          <div className="inline-flex items-center p-0.5 rounded-md bg-white/[0.04] border border-white/8">
+        <div className="px-4 py-2.5 border-b border-[#9BE7FF]/20 flex items-center justify-between gap-3">
+          <div className="inline-flex items-center p-0.5 rounded-md bg-[#051938]/70 border border-[#9BE7FF]/20">
             <button
               type="button"
               onClick={() => setMode('commands')}
               className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-sm text-xs font-semibold transition-colors cursor-pointer ${
                 mode === 'commands'
-                  ? 'bg-white/12 text-[#F8FAFC]'
-                  : 'text-[#94A3B8] hover:text-white'
+                  ? 'bg-[#0A3066]/85 text-[#F4FBFF]'
+                  : 'text-[#8CC2E8] hover:text-white'
               }`}
             >
-              <Command className="w-3.5 h-3.5 text-[#38BDF8]" />
+              <Command className="w-3.5 h-3.5 text-[#38D4FF]" />
               <span>{lang === 'ar' ? 'لوحة الأوامر' : 'Commands'}</span>
             </button>
             <button
@@ -375,14 +375,14 @@ export function QuickCaptureModal({
               onClick={() => setMode('inbox')}
               className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-sm text-xs font-semibold transition-colors cursor-pointer ${
                 mode === 'inbox'
-                  ? 'bg-white/12 text-[#F8FAFC]'
-                  : 'text-[#94A3B8] hover:text-white'
+                  ? 'bg-[#0A3066]/85 text-[#F4FBFF]'
+                  : 'text-[#8CC2E8] hover:text-white'
               }`}
             >
-              <Inbox className="w-3.5 h-3.5 text-[#38BDF8]" />
+              <Inbox className="w-3.5 h-3.5 text-[#38D4FF]" />
               <span>{copy.quickCapture.inboxTitle}</span>
               {state.inboxItems.length > 0 && (
-                <span className="font-mono text-[11px] text-[#38BDF8] tabular-nums">
+                <span className="font-mono text-[11px] text-[#38D4FF] tabular-nums">
                   ({state.inboxItems.length})
                 </span>
               )}
@@ -393,7 +393,7 @@ export function QuickCaptureModal({
             type="button"
             onClick={onClose}
             aria-label={copy.common.close}
-            className="p-1.5 rounded-md text-[#64748B] hover:text-white hover:bg-white/6 transition-colors cursor-pointer"
+            className="p-1.5 rounded-md text-[#6FA0CC] hover:text-white hover:bg-[#072149]/80 transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -402,8 +402,8 @@ export function QuickCaptureModal({
         {/* MODE 1: LINEAR COMMAND PALETTE */}
         {mode === 'commands' ? (
           <div>
-            <div className="relative border-b border-white/8">
-              <Search className="w-4 h-4 text-[#64748B] absolute top-1/2 -translate-y-1/2 start-4 pointer-events-none" />
+            <div className="relative border-b border-[#9BE7FF]/20">
+              <Search className="w-4 h-4 text-[#6FA0CC] absolute top-1/2 -translate-y-1/2 start-4 pointer-events-none" />
               <input
                 ref={searchInputRef}
                 type="text"
@@ -414,14 +414,14 @@ export function QuickCaptureModal({
                     ? 'ابحث عن أمر، قسم، مهمة، أو ملاحظة...'
                     : 'Type a command, view, mission, or note...'
                 }
-                className="w-full ps-11 pe-4 py-3.5 bg-transparent text-sm text-[#F8FAFC] placeholder-[#64748B] focus:outline-none"
+                className="w-full ps-11 pe-4 py-3.5 bg-transparent text-sm text-[#F4FBFF] placeholder-[#5C8AB8] focus:outline-none"
               />
             </div>
 
             <div className="max-h-[52vh] overflow-y-auto p-2 space-y-3">
               {groupedCommands.length === 0 ? (
                 <div className="py-10 text-center space-y-3">
-                  <p className="text-sm text-[#94A3B8]">
+                  <p className="text-sm text-[#8CC2E8]">
                     {lang === 'ar'
                       ? `لا توجد نتائج مطابقة لـ «${query}»`
                       : `No matching commands for "${query}"`}
@@ -445,7 +445,7 @@ export function QuickCaptureModal({
               ) : (
                 groupedCommands.map(({ group, items }) => (
                   <div key={group} className="space-y-0.5">
-                    <div className="px-2.5 py-1 text-[11px] font-medium text-[#64748B]">
+                    <div className="px-2.5 py-1 text-[11px] font-medium text-[#6FA0CC]">
                       {group}
                     </div>
                     {items.map(({ item, flatIndex }) => {
@@ -459,19 +459,19 @@ export function QuickCaptureModal({
                           onClick={() => item.action()}
                           className={`w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg text-start transition-colors cursor-pointer ${
                             isActive
-                              ? 'bg-white/[0.09] text-[#F8FAFC]'
-                              : 'text-[#CBD5E1] hover:bg-white/[0.04]'
+                              ? 'bg-[#00A3FF]/20 text-[#F4FBFF]'
+                              : 'text-[#C6E8FF] hover:bg-[#051938]/70'
                           }`}
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             <Icon
                               className="w-4 h-4 shrink-0"
-                              style={{ color: item.accent ?? (isActive ? '#38BDF8' : '#64748B') }}
+                              style={{ color: item.accent ?? (isActive ? '#38D4FF' : '#6FA0CC') }}
                             />
                             <div className="min-w-0">
                               <p className="text-sm font-medium truncate">{item.label}</p>
                               {item.subtitle && (
-                                <p className="text-[11px] text-[#64748B] truncate tabular-nums">
+                                <p className="text-[11px] text-[#6FA0CC] truncate tabular-nums">
                                   {item.subtitle}
                                 </p>
                               )}
@@ -486,7 +486,7 @@ export function QuickCaptureModal({
                                 </kbd>
                               ))
                             ) : isActive ? (
-                              <CornerDownLeft className="w-3.5 h-3.5 text-[#64748B]" />
+                              <CornerDownLeft className="w-3.5 h-3.5 text-[#6FA0CC]" />
                             ) : null}
                           </div>
                         </button>
@@ -497,7 +497,7 @@ export function QuickCaptureModal({
               )}
             </div>
 
-            <div className="px-4 py-2 border-t border-white/8 flex items-center justify-between text-[11px] text-[#64748B]">
+            <div className="px-4 py-2 border-t border-[#9BE7FF]/20 flex items-center justify-between text-[11px] text-[#6FA0CC]">
               <div className="flex items-center gap-3">
                 <span className="inline-flex items-center gap-1">
                   <kbd className="sys-kbd">↑↓</kbd>
@@ -539,7 +539,7 @@ export function QuickCaptureModal({
               </div>
 
               {(previewParsed.detectedDate || previewParsed.detectedTime) && (
-                <div className="flex items-center gap-3 text-xs font-mono text-[#38BDF8] tabular-nums">
+                <div className="flex items-center gap-3 text-xs font-mono text-[#38D4FF] tabular-nums">
                   {previewParsed.detectedDate && (
                     <span className="inline-flex items-center gap-1">
                       <Calendar className="w-3.5 h-3.5" />
@@ -558,9 +558,9 @@ export function QuickCaptureModal({
 
             {notice && <p className="text-xs font-semibold text-[#4ADE80]">{notice}</p>}
 
-            <div className="space-y-3 pt-3 border-t border-white/8">
+            <div className="space-y-3 pt-3 border-t border-[#9BE7FF]/20">
               <div className="flex items-center justify-between gap-3 flex-wrap">
-                <span className="text-xs font-semibold text-[#CBD5E1]">
+                <span className="text-xs font-semibold text-[#C6E8FF]">
                   {copy.quickCapture.inboxTitle} ({state.inboxItems.length})
                 </span>
                 <select
@@ -577,22 +577,22 @@ export function QuickCaptureModal({
               </div>
 
               {state.inboxItems.length === 0 ? (
-                <p className="text-xs text-[#64748B] py-8 text-center">
+                <p className="text-xs text-[#6FA0CC] py-8 text-center">
                   {copy.quickCapture.emptyInbox}
                 </p>
               ) : (
-                <div className="divide-y divide-white/6">
+                <div className="divide-y divide-[#9BE7FF]/18">
                   {state.inboxItems.map((item) => (
                     <div
                       key={item.id}
                       className="py-3 first:pt-1 last:pb-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                     >
                       <div className="min-w-0 space-y-1">
-                        <p className="text-sm font-medium text-[#F1F5F9] leading-snug">
+                        <p className="text-sm font-medium text-[#E8FAFF] leading-snug">
                           {item.text}
                         </p>
                         {(item.detectedDate || item.detectedTime) && (
-                          <div className="flex items-center gap-2 text-[11px] font-mono text-[#38BDF8] tabular-nums">
+                          <div className="flex items-center gap-2 text-[11px] font-mono text-[#38D4FF] tabular-nums">
                             {item.detectedDate && <span>{item.detectedDate}</span>}
                             {item.detectedDate && item.detectedTime && <span aria-hidden="true">·</span>}
                             {item.detectedTime && <span>{item.detectedTime}</span>}
@@ -604,9 +604,9 @@ export function QuickCaptureModal({
                         <button
                           type="button"
                           onClick={() => handleToQuest(item.id)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[11px] font-medium text-[#F8FAFC] transition-colors whitespace-nowrap cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#072149]/80 hover:bg-[#0A3066]/85 border border-[#1B4B8A] text-[11px] font-medium text-[#F4FBFF] transition-colors whitespace-nowrap cursor-pointer"
                         >
-                          <ListChecks className="w-3.5 h-3.5 text-[#38BDF8]" />
+                          <ListChecks className="w-3.5 h-3.5 text-[#38D4FF]" />
                           <span>{copy.quickCapture.toQuestBtn}</span>
                           <ArrowRight className="w-3 h-3 opacity-60" />
                         </button>
@@ -614,7 +614,7 @@ export function QuickCaptureModal({
                         <button
                           type="button"
                           onClick={() => handleToNote(item.id)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-white/[0.03] hover:bg-white/[0.08] border border-white/8 text-[11px] font-medium text-[#CBD5E1] transition-colors whitespace-nowrap cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#041530]/65 hover:bg-[#082654]/85 border border-[#9BE7FF]/20 text-[11px] font-medium text-[#C6E8FF] transition-colors whitespace-nowrap cursor-pointer"
                         >
                           <BookMarked className="w-3.5 h-3.5 text-[#FBBF24]" />
                           <span>{copy.quickCapture.toNoteBtn}</span>
@@ -624,7 +624,7 @@ export function QuickCaptureModal({
                           type="button"
                           onClick={() => deleteInboxItem(item.id)}
                           aria-label={copy.common.delete}
-                          className="p-1.5 rounded-md text-[#64748B] hover:text-[#FB7185] hover:bg-white/5 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-md text-[#6FA0CC] hover:text-[#FB7185] hover:bg-[#051B3B]/75 transition-colors cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>

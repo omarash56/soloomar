@@ -35,7 +35,7 @@ function PriorityIcon({ priority }: { priority: PriorityKey }) {
   if (priority === 'medium') {
     return <Signal className="w-3.5 h-3.5 text-[#FBBF24] shrink-0" />;
   }
-  return <SignalLow className="w-3.5 h-3.5 text-[#64748B] shrink-0" />;
+  return <SignalLow className="w-3.5 h-3.5 text-[#6FA0CC] shrink-0" />;
 }
 
 export function MissionsView({ onOpenCreateQuest, onEditQuest, onStartTrial }: MissionsViewProps) {
@@ -86,7 +86,7 @@ export function MissionsView({ onOpenCreateQuest, onEditQuest, onStartTrial }: M
       {
         id: 'standard',
         title: lang === 'ar' ? 'قيد التنفيذ' : 'In Queue',
-        accent: '#38BDF8',
+        accent: '#38D4FF',
         items: standardActive,
       },
       {
@@ -111,24 +111,24 @@ export function MissionsView({ onOpenCreateQuest, onEditQuest, onStartTrial }: M
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1">
-          <h2 className="text-2xl font-bold text-[#F8FAFC] tracking-tight">
+          <h2 className="text-2xl font-bold text-[#F4FBFF] tracking-tight">
             {copy.missions.title}
           </h2>
-          <p className="text-sm text-[#94A3B8] max-w-2xl leading-relaxed">
+          <p className="text-sm text-[#8CC2E8] max-w-2xl leading-relaxed">
             {copy.missions.subtitle}
           </p>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
           {/* Linear View Mode Switcher (List / Board) */}
-          <div className="inline-flex items-center p-0.5 rounded-md bg-white/[0.04] border border-white/10">
+          <div className="inline-flex items-center p-0.5 rounded-md bg-[#051938]/70 border border-[#1B4B8A]">
             <button
               type="button"
               onClick={() => setViewMode('list')}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm text-xs font-medium transition-colors cursor-pointer ${
                 viewMode === 'list'
-                  ? 'bg-white/12 text-[#F8FAFC]'
-                  : 'text-[#94A3B8] hover:text-white'
+                  ? 'bg-[#0A3066]/85 text-[#F4FBFF]'
+                  : 'text-[#8CC2E8] hover:text-white'
               }`}
             >
               <List className="w-3.5 h-3.5" />
@@ -139,8 +139,8 @@ export function MissionsView({ onOpenCreateQuest, onEditQuest, onStartTrial }: M
               onClick={() => setViewMode('board')}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm text-xs font-medium transition-colors cursor-pointer ${
                 viewMode === 'board'
-                  ? 'bg-white/12 text-[#F8FAFC]'
-                  : 'text-[#94A3B8] hover:text-white'
+                  ? 'bg-[#0A3066]/85 text-[#F4FBFF]'
+                  : 'text-[#8CC2E8] hover:text-white'
               }`}
             >
               <Columns3 className="w-3.5 h-3.5" />
@@ -163,7 +163,7 @@ export function MissionsView({ onOpenCreateQuest, onEditQuest, onStartTrial }: M
       <div className="sys-panel rounded-lg p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         {/* Search */}
         <div className="relative flex-1 max-w-md">
-          <Search className="w-3.5 h-3.5 text-[#64748B] absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none" />
+          <Search className="w-3.5 h-3.5 text-[#6FA0CC] absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none" />
           <input
             type="text"
             value={search}
@@ -176,7 +176,7 @@ export function MissionsView({ onOpenCreateQuest, onEditQuest, onStartTrial }: M
               type="button"
               onClick={() => setSearch('')}
               aria-label={copy.common.close}
-              className="absolute top-1/2 -translate-y-1/2 end-2.5 text-[#64748B] hover:text-white cursor-pointer"
+              className="absolute top-1/2 -translate-y-1/2 end-2.5 text-[#6FA0CC] hover:text-white cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -185,7 +185,7 @@ export function MissionsView({ onOpenCreateQuest, onEditQuest, onStartTrial }: M
 
         {/* Status & Category Controls */}
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex items-center p-0.5 rounded-md bg-white/[0.03] border border-white/8">
+          <div className="inline-flex items-center p-0.5 rounded-md bg-[#041530]/65 border border-[#9BE7FF]/20">
             {(['all', 'pending', 'completed'] as const).map((st) => (
               <button
                 key={st}
@@ -193,8 +193,8 @@ export function MissionsView({ onOpenCreateQuest, onEditQuest, onStartTrial }: M
                 onClick={() => setStatusFilter(st)}
                 className={`px-2.5 py-1 rounded-sm text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
                   statusFilter === st
-                    ? 'bg-white/12 text-[#F8FAFC]'
-                    : 'text-[#94A3B8] hover:text-white'
+                    ? 'bg-[#0A3066]/85 text-[#F4FBFF]'
+                    : 'text-[#8CC2E8] hover:text-white'
                 }`}
               >
                 {copy.common[st]}
@@ -202,7 +202,7 @@ export function MissionsView({ onOpenCreateQuest, onEditQuest, onStartTrial }: M
             ))}
           </div>
 
-          <div className="inline-flex items-center p-0.5 rounded-md bg-white/[0.03] border border-white/8 overflow-x-auto max-w-full">
+          <div className="inline-flex items-center p-0.5 rounded-md bg-[#041530]/65 border border-[#9BE7FF]/20 overflow-x-auto max-w-full">
             {categories.map((cat) => (
               <button
                 key={cat}
@@ -210,8 +210,8 @@ export function MissionsView({ onOpenCreateQuest, onEditQuest, onStartTrial }: M
                 onClick={() => setCategoryFilter(cat)}
                 className={`px-2.5 py-1 rounded-sm text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
                   categoryFilter === cat
-                    ? 'bg-white/12 text-[#F8FAFC]'
-                    : 'text-[#94A3B8] hover:text-white'
+                    ? 'bg-[#0A3066]/85 text-[#F4FBFF]'
+                    : 'text-[#8CC2E8] hover:text-white'
                 }`}
               >
                 {cat === 'all' ? copy.common.all : copy.attributes[cat]}
@@ -224,8 +224,8 @@ export function MissionsView({ onOpenCreateQuest, onEditQuest, onStartTrial }: M
       {/* Empty State */}
       {filtered.length === 0 ? (
         <div className="sys-panel rounded-lg p-12 text-center space-y-3">
-          <p className="text-base font-semibold text-[#F8FAFC]">{copy.missions.emptyTitle}</p>
-          <p className="text-sm text-[#94A3B8] max-w-md mx-auto">{copy.missions.emptyDesc}</p>
+          <p className="text-base font-semibold text-[#F4FBFF]">{copy.missions.emptyTitle}</p>
+          <p className="text-sm text-[#8CC2E8] max-w-md mx-auto">{copy.missions.emptyDesc}</p>
           <button
             type="button"
             onClick={onOpenCreateQuest}
@@ -237,7 +237,7 @@ export function MissionsView({ onOpenCreateQuest, onEditQuest, onStartTrial }: M
         </div>
       ) : viewMode === 'list' ? (
         /* LINEAR HIGH-DENSITY ISSUE LIST VIEW */
-        <div className="sys-panel rounded-lg overflow-hidden divide-y divide-white/6">
+        <div className="sys-panel rounded-lg overflow-hidden divide-y divide-[#9BE7FF]/18">
           {filtered.map((quest) => {
             const attrColor = ATTRIBUTE_META[quest.category].color;
             const isCompleted = quest.status === 'completed';
@@ -252,7 +252,7 @@ export function MissionsView({ onOpenCreateQuest, onEditQuest, onStartTrial }: M
                 key={quest.id}
                 onClick={() => setInspectedQuestId(quest.id)}
                 className={`group px-4 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3 transition-colors cursor-pointer ${
-                  isSelected ? 'bg-[#38BDF8]/[0.08]' : 'hover:bg-white/[0.03]'
+                  isSelected ? 'bg-[#38D4FF]/[0.08]' : 'hover:bg-[#041530]/65'
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -260,14 +260,14 @@ export function MissionsView({ onOpenCreateQuest, onEditQuest, onStartTrial }: M
                   {isCompleted ? (
                     <CheckCircle2 className="w-4 h-4 text-[#4ADE80] shrink-0" />
                   ) : (
-                    <Circle className="w-4 h-4 text-[#475569] group-hover:text-[#38BDF8] transition-colors shrink-0" />
+                    <Circle className="w-4 h-4 text-[#4B82B8] group-hover:text-[#38D4FF] transition-colors shrink-0" />
                   )}
 
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 min-w-0">
                       <span
                         className={`text-sm font-medium truncate ${
-                          isCompleted ? 'text-[#64748B] line-through' : 'text-[#F1F5F9]'
+                          isCompleted ? 'text-[#6FA0CC] line-through' : 'text-[#E8FAFF]'
                         }`}
                       >
                         {quest.title}
@@ -284,7 +284,7 @@ export function MissionsView({ onOpenCreateQuest, onEditQuest, onStartTrial }: M
 
                 {/* Right-aligned Linear Metadata + Quick Actions */}
                 <div
-                  className="flex items-center justify-between md:justify-end gap-3 text-xs text-[#64748B] tabular-nums shrink-0"
+                  className="flex items-center justify-between md:justify-end gap-3 text-xs text-[#6FA0CC] tabular-nums shrink-0"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <div className="flex items-center gap-2 flex-wrap">
@@ -292,7 +292,7 @@ export function MissionsView({ onOpenCreateQuest, onEditQuest, onStartTrial }: M
                       {copy.attributes[quest.category]}
                     </span>
                     <span aria-hidden="true">·</span>
-                    <span className="font-mono text-[#38BDF8] font-medium">
+                    <span className="font-mono text-[#38D4FF] font-medium">
                       +{quest.trialRecord?.awardedXp ?? quest.xpReward} XP
                     </span>
                     <span aria-hidden="true" className="hidden sm:inline">
@@ -307,7 +307,7 @@ export function MissionsView({ onOpenCreateQuest, onEditQuest, onStartTrial }: M
                         <button
                           type="button"
                           onClick={() => onStartTrial(quest)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white/[0.06] hover:bg-[#38BDF8] text-[#E2E8F0] hover:text-[#06131F] text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#072149]/80 hover:bg-[#38D4FF] text-[#D6F2FF] hover:text-[#021024] text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
                         >
                           <ShieldCheck className="w-3.5 h-3.5" />
                           <span>{copy.common.verifyAndComplete}</span>
@@ -316,7 +316,7 @@ export function MissionsView({ onOpenCreateQuest, onEditQuest, onStartTrial }: M
                           type="button"
                           onClick={() => onEditQuest(quest)}
                           aria-label={copy.common.edit}
-                          className="p-1.5 rounded-md text-[#64748B] hover:text-white hover:bg-white/6 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-md text-[#6FA0CC] hover:text-white hover:bg-[#072149]/80 transition-colors cursor-pointer"
                         >
                           <Pencil className="w-3.5 h-3.5" />
                         </button>
@@ -326,7 +326,7 @@ export function MissionsView({ onOpenCreateQuest, onEditQuest, onStartTrial }: M
                         <button
                           type="button"
                           onClick={() => setInspectedQuestId(quest.id)}
-                          className="px-2 py-1 rounded-md bg-white/[0.04] hover:bg-white/[0.08] font-mono text-[11px] text-[#4ADE80] transition-colors cursor-pointer"
+                          className="px-2 py-1 rounded-md bg-[#051938]/70 hover:bg-[#082654]/85 font-mono text-[11px] text-[#4ADE80] transition-colors cursor-pointer"
                         >
                           {quest.trialRecord.score}/100
                         </button>
@@ -339,7 +339,7 @@ export function MissionsView({ onOpenCreateQuest, onEditQuest, onStartTrial }: M
                         deleteQuest(quest.id);
                       }}
                       aria-label={copy.common.delete}
-                      className="p-1.5 rounded-md text-[#64748B] hover:text-[#FB7185] hover:bg-white/6 transition-colors cursor-pointer"
+                      className="p-1.5 rounded-md text-[#6FA0CC] hover:text-[#FB7185] hover:bg-[#072149]/80 transition-colors cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -357,21 +357,21 @@ export function MissionsView({ onOpenCreateQuest, onEditQuest, onStartTrial }: M
               key={col.id}
               className="sys-panel rounded-lg p-3.5 space-y-3 min-h-[260px]"
             >
-              <div className="flex items-center justify-between px-1 pb-2 border-b border-white/8">
+              <div className="flex items-center justify-between px-1 pb-2 border-b border-[#9BE7FF]/20">
                 <div className="flex items-center gap-2">
                   <span
                     className="w-2 h-2 rounded-full shrink-0"
                     style={{ backgroundColor: col.accent }}
                   />
-                  <h3 className="text-xs font-semibold text-[#E2E8F0]">{col.title}</h3>
+                  <h3 className="text-xs font-semibold text-[#D6F2FF]">{col.title}</h3>
                 </div>
-                <span className="font-mono text-xs text-[#64748B] tabular-nums">
+                <span className="font-mono text-xs text-[#6FA0CC] tabular-nums">
                   {col.items.length}
                 </span>
               </div>
 
               {col.items.length === 0 ? (
-                <p className="text-xs text-[#64748B] text-center py-8">{copy.common.noData}</p>
+                <p className="text-xs text-[#6FA0CC] text-center py-8">{copy.common.noData}</p>
               ) : (
                 <div className="space-y-2.5">
                   {col.items.map((quest) => {
@@ -382,12 +382,12 @@ export function MissionsView({ onOpenCreateQuest, onEditQuest, onStartTrial }: M
                       <div
                         key={quest.id}
                         onClick={() => setInspectedQuestId(quest.id)}
-                        className="p-3.5 rounded-lg bg-white/[0.025] hover:bg-white/[0.05] border border-white/8 hover:border-white/16 transition-all space-y-2.5 cursor-pointer"
+                        className="p-3.5 rounded-lg bg-[#041430]/60 hover:bg-[#051B3B]/75 border border-[#9BE7FF]/20 hover:border-[#2B78C9]/80 transition-all space-y-2.5 cursor-pointer"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <p
                             className={`text-sm font-medium leading-snug ${
-                              isCompleted ? 'text-[#64748B] line-through' : 'text-[#F8FAFC]'
+                              isCompleted ? 'text-[#6FA0CC] line-through' : 'text-[#F4FBFF]'
                             }`}
                           >
                             {quest.title}
@@ -396,18 +396,18 @@ export function MissionsView({ onOpenCreateQuest, onEditQuest, onStartTrial }: M
                         </div>
 
                         {quest.description && (
-                          <p className="text-xs text-[#94A3B8] line-clamp-2 leading-relaxed">
+                          <p className="text-xs text-[#8CC2E8] line-clamp-2 leading-relaxed">
                             {quest.description}
                           </p>
                         )}
 
-                        <div className="flex items-center justify-between gap-2 pt-1 text-[11px] text-[#64748B] tabular-nums">
+                        <div className="flex items-center justify-between gap-2 pt-1 text-[11px] text-[#6FA0CC] tabular-nums">
                           <div className="flex items-center gap-1.5">
                             <span style={{ color: attrColor }} className="font-medium">
                               {copy.attributes[quest.category]}
                             </span>
                             <span aria-hidden="true">·</span>
-                            <span className="font-mono text-[#38BDF8]">
+                            <span className="font-mono text-[#38D4FF]">
                               +{quest.xpReward} XP
                             </span>
                           </div>
@@ -421,7 +421,7 @@ export function MissionsView({ onOpenCreateQuest, onEditQuest, onStartTrial }: M
                               e.stopPropagation();
                               onStartTrial(quest);
                             }}
-                            className="w-full py-1.5 rounded-md bg-white/[0.05] hover:bg-[#38BDF8] text-[#CBD5E1] hover:text-[#06131F] text-xs font-semibold transition-colors cursor-pointer"
+                            className="w-full py-1.5 rounded-md bg-[#051B3B]/75 hover:bg-[#38D4FF] text-[#C6E8FF] hover:text-[#021024] text-xs font-semibold transition-colors cursor-pointer"
                           >
                             {copy.common.verifyAndComplete}
                           </button>
@@ -439,18 +439,18 @@ export function MissionsView({ onOpenCreateQuest, onEditQuest, onStartTrial }: M
       {/* LINEAR / NOTION SIDE-PEEK QUEST INSPECTOR DRAWER */}
       {inspectedQuest && (
         <div
-          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex justify-end"
+          className="fixed inset-0 z-50 bg-[#01050E]/65 backdrop-blur-[2px] flex justify-end"
           role="dialog"
           aria-modal="true"
           onClick={() => setInspectedQuestId(null)}
         >
           <aside
-            className="w-full max-w-md h-full bg-[#0C1018] border-s border-white/12 p-6 flex flex-col justify-between overflow-y-auto shadow-2xl"
+            className="w-full max-w-md h-full bg-[#030D20] border-s border-[#225CA6] p-6 flex flex-col justify-between overflow-y-auto shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="space-y-6">
-              <div className="flex items-center justify-between gap-3 pb-4 border-b border-white/8">
-                <div className="flex items-center gap-2 text-xs font-mono text-[#64748B]">
+              <div className="flex items-center justify-between gap-3 pb-4 border-b border-[#9BE7FF]/20">
+                <div className="flex items-center gap-2 text-xs font-mono text-[#6FA0CC]">
                   <PriorityIcon priority={inspectedQuest.priority} />
                   <span>{copy.priorities[inspectedQuest.priority]}</span>
                   <span aria-hidden="true">·</span>
@@ -464,31 +464,31 @@ export function MissionsView({ onOpenCreateQuest, onEditQuest, onStartTrial }: M
                   type="button"
                   onClick={() => setInspectedQuestId(null)}
                   aria-label={copy.common.close}
-                  className="p-1.5 rounded-md text-[#94A3B8] hover:text-white hover:bg-white/6 cursor-pointer"
+                  className="p-1.5 rounded-md text-[#8CC2E8] hover:text-white hover:bg-[#072149]/80 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
               <div className="space-y-2">
-                <h3 className="text-xl font-bold text-[#F8FAFC] leading-snug">
+                <h3 className="text-xl font-bold text-[#F4FBFF] leading-snug">
                   {inspectedQuest.title}
                 </h3>
                 {inspectedQuest.description ? (
-                  <p className="text-sm text-[#94A3B8] leading-relaxed whitespace-pre-line">
+                  <p className="text-sm text-[#8CC2E8] leading-relaxed whitespace-pre-line">
                     {inspectedQuest.description}
                   </p>
                 ) : (
-                  <p className="text-xs text-[#64748B]">
+                  <p className="text-xs text-[#6FA0CC]">
                     {lang === 'ar' ? 'لا يوجد وصف إضافي لهذه المهمة.' : 'No additional notes.'}
                   </p>
                 )}
               </div>
 
               {/* Notion-style clean property table */}
-              <div className="rounded-lg border border-white/8 bg-white/[0.02] divide-y divide-white/6 text-xs">
+              <div className="rounded-lg border border-[#9BE7FF]/20 bg-[#041430]/55 divide-y divide-[#9BE7FF]/18 text-xs">
                 <div className="px-3.5 py-2.5 flex items-center justify-between">
-                  <span className="text-[#64748B]">{copy.missions.fieldCategory}</span>
+                  <span className="text-[#6FA0CC]">{copy.missions.fieldCategory}</span>
                   <span
                     style={{ color: ATTRIBUTE_META[inspectedQuest.category].color }}
                     className="font-semibold"
@@ -497,33 +497,33 @@ export function MissionsView({ onOpenCreateQuest, onEditQuest, onStartTrial }: M
                   </span>
                 </div>
                 <div className="px-3.5 py-2.5 flex items-center justify-between">
-                  <span className="text-[#64748B]">{copy.missions.fieldDifficulty}</span>
-                  <span className="text-[#E2E8F0] font-medium">
+                  <span className="text-[#6FA0CC]">{copy.missions.fieldDifficulty}</span>
+                  <span className="text-[#D6F2FF] font-medium">
                     {copy.difficulties[inspectedQuest.difficulty]}
                   </span>
                 </div>
                 <div className="px-3.5 py-2.5 flex items-center justify-between font-mono tabular-nums">
-                  <span className="font-sans text-[#64748B]">XP</span>
-                  <span className="text-[#38BDF8] font-semibold">
+                  <span className="font-sans text-[#6FA0CC]">XP</span>
+                  <span className="text-[#38D4FF] font-semibold">
                     +{inspectedQuest.trialRecord?.awardedXp ?? inspectedQuest.xpReward} XP
                   </span>
                 </div>
                 <div className="px-3.5 py-2.5 flex items-center justify-between font-mono tabular-nums">
-                  <span className="font-sans text-[#64748B] inline-flex items-center gap-1.5">
+                  <span className="font-sans text-[#6FA0CC] inline-flex items-center gap-1.5">
                     <Calendar className="w-3.5 h-3.5" />
                     {copy.missions.fieldDate}
                   </span>
-                  <span className="text-[#CBD5E1]">
+                  <span className="text-[#C6E8FF]">
                     {inspectedQuest.scheduledDate}
                     {inspectedQuest.scheduledTime ? ` · ${inspectedQuest.scheduledTime}` : ''}
                   </span>
                 </div>
                 <div className="px-3.5 py-2.5 flex items-center justify-between font-mono tabular-nums">
-                  <span className="font-sans text-[#64748B] inline-flex items-center gap-1.5">
+                  <span className="font-sans text-[#6FA0CC] inline-flex items-center gap-1.5">
                     <Clock className="w-3.5 h-3.5" />
                     {copy.missions.fieldDuration}
                   </span>
-                  <span className="text-[#CBD5E1]">
+                  <span className="text-[#C6E8FF]">
                     {inspectedQuest.durationMinutes} {copy.common.minutes}
                   </span>
                 </div>
@@ -540,12 +540,12 @@ export function MissionsView({ onOpenCreateQuest, onEditQuest, onStartTrial }: M
                       {inspectedQuest.trialRecord.score}/100
                     </span>
                   </div>
-                  <p className="text-[#CBD5E1] leading-relaxed">
-                    <strong className="text-[#94A3B8]">{copy.trial.questionLabel}: </strong>
+                  <p className="text-[#C6E8FF] leading-relaxed">
+                    <strong className="text-[#8CC2E8]">{copy.trial.questionLabel}: </strong>
                     {inspectedQuest.trialRecord.question}
                   </p>
-                  <p className="text-[#E2E8F0] leading-relaxed">
-                    <strong className="text-[#94A3B8]">{copy.trial.answerLabel}: </strong>
+                  <p className="text-[#D6F2FF] leading-relaxed">
+                    <strong className="text-[#8CC2E8]">{copy.trial.answerLabel}: </strong>
                     {inspectedQuest.trialRecord.answer}
                   </p>
                   <p className="text-[#86EFAC] leading-relaxed">
@@ -556,7 +556,7 @@ export function MissionsView({ onOpenCreateQuest, onEditQuest, onStartTrial }: M
             </div>
 
             {/* Bottom Inspector Actions */}
-            <div className="pt-5 mt-6 border-t border-white/8 flex items-center justify-between gap-2">
+            <div className="pt-5 mt-6 border-t border-[#9BE7FF]/20 flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => {
@@ -564,7 +564,7 @@ export function MissionsView({ onOpenCreateQuest, onEditQuest, onStartTrial }: M
                   setInspectedQuestId(null);
                   deleteQuest(id);
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-white/10 text-xs font-medium text-[#FB7185] hover:bg-[#FB7185]/10 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-[#1B4B8A] text-xs font-medium text-[#FB7185] hover:bg-[#FB7185]/10 transition-colors cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>{copy.common.delete}</span>
@@ -580,7 +580,7 @@ export function MissionsView({ onOpenCreateQuest, onEditQuest, onStartTrial }: M
                         setInspectedQuestId(null);
                         onEditQuest(q);
                       }}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-white/12 text-xs font-medium text-[#CBD5E1] hover:text-white hover:bg-white/6 transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-[#225CA6] text-xs font-medium text-[#C6E8FF] hover:text-white hover:bg-[#072149]/80 transition-colors cursor-pointer"
                     >
                       <Pencil className="w-3.5 h-3.5" />
                       <span>{copy.common.edit}</span>

@@ -21,7 +21,7 @@ import {
 } from '../lib/progression';
 import type { AttributeKey } from '../types/system';
 
-const GITHUB_CONTRIB_COLORS = ['#161B22', '#0E4429', '#006D32', '#26A641', '#39D353'];
+const GITHUB_CONTRIB_COLORS = ['#061A3B', '#0E4429', '#006D32', '#26A641', '#39D353'];
 
 export function ReviewView() {
   const { state } = useSystem();
@@ -165,7 +165,7 @@ export function ReviewView() {
         title: s.questTitle || (lang === 'ar' ? 'جلسة تركيز عميق' : 'Deep Focus Session'),
         meta: `${s.durationMinutes} ${copy.common.minutes} · ${copy.attributes[s.category]}`,
         delta: `+${s.xpEarned} XP`,
-        deltaColor: '#38BDF8',
+        deltaColor: '#38D4FF',
         timestamp: s.completedAt,
       });
     });
@@ -200,55 +200,55 @@ export function ReviewView() {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h2 className="text-2xl font-bold text-[#F8FAFC] tracking-tight">{copy.review.title}</h2>
-        <p className="text-sm text-[#94A3B8]">{copy.review.subtitle}</p>
+        <h2 className="text-2xl font-bold text-[#F4FBFF] tracking-tight">{copy.review.title}</h2>
+        <p className="text-sm text-[#8CC2E8]">{copy.review.subtitle}</p>
       </div>
 
       {/* 4-Column Consistency KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="sys-panel rounded-lg p-5 space-y-2">
-          <div className="flex items-center gap-2 text-xs text-[#94A3B8]">
+          <div className="flex items-center gap-2 text-xs text-[#8CC2E8]">
             <Flame className="w-4 h-4 text-[#FBBF24]" />
             <span>{copy.review.currentStreak}</span>
           </div>
-          <p className="text-2xl font-bold font-mono text-[#F8FAFC] tabular-nums">
+          <p className="text-2xl font-bold font-mono text-[#F4FBFF] tabular-nums">
             {currentStreak}{' '}
-            <span className="text-xs font-sans font-normal text-[#64748B]">
+            <span className="text-xs font-sans font-normal text-[#6FA0CC]">
               {currentStreak === 1 ? copy.common.day : copy.common.days}
             </span>
           </p>
         </div>
 
         <div className="sys-panel rounded-lg p-5 space-y-2">
-          <div className="flex items-center gap-2 text-xs text-[#94A3B8]">
-            <Trophy className="w-4 h-4 text-[#38BDF8]" />
+          <div className="flex items-center gap-2 text-xs text-[#8CC2E8]">
+            <Trophy className="w-4 h-4 text-[#38D4FF]" />
             <span>{copy.review.bestStreak}</span>
           </div>
-          <p className="text-2xl font-bold font-mono text-[#F8FAFC] tabular-nums">
+          <p className="text-2xl font-bold font-mono text-[#F4FBFF] tabular-nums">
             {bestStreak}{' '}
-            <span className="text-xs font-sans font-normal text-[#64748B]">
+            <span className="text-xs font-sans font-normal text-[#6FA0CC]">
               {bestStreak === 1 ? copy.common.day : copy.common.days}
             </span>
           </p>
         </div>
 
         <div className="sys-panel rounded-lg p-5 space-y-2">
-          <div className="flex items-center gap-2 text-xs text-[#94A3B8]">
+          <div className="flex items-center gap-2 text-xs text-[#8CC2E8]">
             <Calendar className="w-4 h-4 text-[#60A5FA]" />
             <span>{copy.review.activeDays}</span>
           </div>
-          <p className="text-2xl font-bold font-mono text-[#F8FAFC] tabular-nums">
+          <p className="text-2xl font-bold font-mono text-[#F4FBFF] tabular-nums">
             {activeDaysCount}
           </p>
         </div>
 
         <div className="sys-panel rounded-lg p-5 space-y-2">
-          <div className="flex items-center gap-2 text-xs text-[#94A3B8]">
+          <div className="flex items-center gap-2 text-xs text-[#8CC2E8]">
             <Target className="w-4 h-4 text-[#39D353]" />
             <span>{copy.review.todayProgress}</span>
           </div>
           <div className="flex items-baseline justify-between gap-2">
-            <p className="text-2xl font-bold font-mono text-[#F8FAFC] tabular-nums">
+            <p className="text-2xl font-bold font-mono text-[#F4FBFF] tabular-nums">
               {todayActivity.questsCompleted}/{player.dailyQuota}
             </p>
             <span className="text-xs font-mono text-[#39D353] tabular-nums">{quotaPercent}%</span>
@@ -260,20 +260,20 @@ export function ReviewView() {
       <section className="sys-panel rounded-lg p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-0.5">
-            <h3 className="text-base font-bold text-[#F8FAFC]">{copy.review.heatmapTitle}</h3>
-            <p className="text-xs font-mono text-[#94A3B8] tabular-nums">
+            <h3 className="text-base font-bold text-[#F4FBFF]">{copy.review.heatmapTitle}</h3>
+            <p className="text-xs font-mono text-[#8CC2E8] tabular-nums">
               {lang === 'ar'
                 ? `${totalWindowXp} XP خلال آخر 20 أسبوعًا — انقر على أي يوم لعرض تفاصيله`
                 : `${totalWindowXp} XP earned across the last 20 weeks — click any day to inspect`}
             </p>
           </div>
 
-          <div className="flex items-center gap-1.5 text-xs text-[#64748B]">
+          <div className="flex items-center gap-1.5 text-xs text-[#6FA0CC]">
             <span>{copy.review.less}</span>
             {GITHUB_CONTRIB_COLORS.map((color, idx) => (
               <span
                 key={idx}
-                className="w-3 h-3 rounded-[2px] border border-white/10"
+                className="w-3 h-3 rounded-[2px] border border-[#1B4B8A]"
                 style={{ backgroundColor: color }}
               />
             ))}
@@ -284,7 +284,7 @@ export function ReviewView() {
         <div className="overflow-x-auto pb-2" dir="ltr">
           <div className="inline-flex flex-col gap-1.5 min-w-[600px]">
             {/* Month Labels */}
-            <div className="flex items-center gap-[5px] text-[10px] font-mono text-[#64748B] h-4">
+            <div className="flex items-center gap-[5px] text-[10px] font-mono text-[#6FA0CC] h-4">
               {contributionWeeks.map((_week, idx) => {
                 const mh = monthHeaders.find((h) => h.weekIndex === idx);
                 return (
@@ -312,8 +312,8 @@ export function ReviewView() {
                         aria-label={`${day.dateKey}: ${day.xp} XP`}
                         className={`w-[14px] h-[14px] rounded-[3px] border transition-transform hover:scale-125 cursor-pointer ${
                           isSelected
-                            ? 'border-white ring-1 ring-[#38BDF8]'
-                            : 'border-white/[0.06]'
+                            ? 'border-white ring-1 ring-[#38D4FF]'
+                            : 'border-[#9BE7FF]/15'
                         }`}
                         style={{ backgroundColor: GITHUB_CONTRIB_COLORS[day.intensity] }}
                       />
@@ -326,10 +326,10 @@ export function ReviewView() {
         </div>
 
         {/* Live Hover / Selected Day Summary + Drilldown */}
-        <div className="pt-4 border-t border-white/8 space-y-3">
+        <div className="pt-4 border-t border-[#9BE7FF]/20 space-y-3">
           <div className="flex items-center justify-between gap-3 flex-wrap text-xs font-mono tabular-nums">
-            <span className="text-[#F8FAFC] font-semibold">{inspectedDateKey}</span>
-            <div className="flex items-center gap-3 text-[#94A3B8]">
+            <span className="text-[#F4FBFF] font-semibold">{inspectedDateKey}</span>
+            <div className="flex items-center gap-3 text-[#8CC2E8]">
               <span className="text-[#39D353] font-semibold">+{inspectedActivity.xpEarned} XP</span>
               <span aria-hidden="true">·</span>
               <span>
@@ -343,8 +343,8 @@ export function ReviewView() {
           </div>
 
           {(selectedDayQuests.length > 0 || selectedDayFocus.length > 0) && (
-            <div className="rounded-md bg-white/[0.02] border border-white/8 p-3.5 space-y-2 text-xs">
-              <p className="text-[11px] font-semibold text-[#94A3B8]">
+            <div className="rounded-md bg-[#041430]/55 border border-[#9BE7FF]/20 p-3.5 space-y-2 text-xs">
+              <p className="text-[11px] font-semibold text-[#8CC2E8]">
                 {lang === 'ar'
                   ? `سجل يوم ${selectedDateKey}`
                   : `Contribution log for ${selectedDateKey}`}
@@ -352,7 +352,7 @@ export function ReviewView() {
               <div className="space-y-1.5">
                 {selectedDayQuests.map((q) => (
                   <div key={q.id} className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-2 text-[#E2E8F0] truncate">
+                    <span className="inline-flex items-center gap-2 text-[#D6F2FF] truncate">
                       <CheckCircle2 className="w-3.5 h-3.5 text-[#39D353] shrink-0" />
                       <span className="truncate">{q.title}</span>
                     </span>
@@ -363,14 +363,14 @@ export function ReviewView() {
                 ))}
                 {selectedDayFocus.map((s) => (
                   <div key={s.id} className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-2 text-[#CBD5E1] truncate">
-                      <Timer className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
+                    <span className="inline-flex items-center gap-2 text-[#C6E8FF] truncate">
+                      <Timer className="w-3.5 h-3.5 text-[#38D4FF] shrink-0" />
                       <span className="truncate">
                         {s.questTitle || (lang === 'ar' ? 'جلسة تركيز' : 'Focus Session')} (
                         {s.durationMinutes} {copy.common.minutes})
                       </span>
                     </span>
-                    <span className="font-mono text-[#38BDF8] shrink-0">+{s.xpEarned} XP</span>
+                    <span className="font-mono text-[#38D4FF] shrink-0">+{s.xpEarned} XP</span>
                   </div>
                 ))}
               </div>
@@ -383,8 +383,8 @@ export function ReviewView() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <section className="lg:col-span-7 sys-panel rounded-lg p-6 space-y-6">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-[#F8FAFC] flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 text-[#38BDF8]" />
+            <h3 className="text-sm font-bold text-[#F4FBFF] flex items-center gap-2">
+              <BarChart3 className="w-4 h-4 text-[#38D4FF]" />
               <span>{copy.review.weeklyXpChart}</span>
             </h3>
           </div>
@@ -398,7 +398,7 @@ export function ReviewView() {
                   key={day.dateKey}
                   className="flex-1 flex flex-col items-center gap-2 h-full justify-end"
                 >
-                  <span className="text-[11px] font-mono text-[#94A3B8] tabular-nums">
+                  <span className="text-[11px] font-mono text-[#8CC2E8] tabular-nums">
                     {day.xp > 0 ? day.xp : ''}
                   </span>
                   <div className="w-full max-w-[36px] flex-1 flex items-end">
@@ -413,7 +413,7 @@ export function ReviewView() {
                       }}
                     />
                   </div>
-                  <span className="text-xs text-[#64748B] truncate max-w-full">{day.label}</span>
+                  <span className="text-xs text-[#6FA0CC] truncate max-w-full">{day.label}</span>
                 </div>
               );
             })}
@@ -421,7 +421,7 @@ export function ReviewView() {
         </section>
 
         <section className="lg:col-span-5 sys-panel rounded-lg p-6 space-y-5">
-          <h3 className="text-sm font-bold text-[#F8FAFC]">{copy.review.categoryBreakdown}</h3>
+          <h3 className="text-sm font-bold text-[#F4FBFF]">{copy.review.categoryBreakdown}</h3>
           <div className="space-y-4">
             {attrKeys.map((key) => {
               const attr = player.attributes[key];
@@ -430,12 +430,12 @@ export function ReviewView() {
               return (
                 <div key={key} className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs tabular-nums">
-                    <span className="font-semibold text-[#E2E8F0]">{copy.attributes[key]}</span>
-                    <span className="font-mono text-[#94A3B8]">
+                    <span className="font-semibold text-[#D6F2FF]">{copy.attributes[key]}</span>
+                    <span className="font-mono text-[#8CC2E8]">
                       {attr.totalXp} XP ({attr.totalXp > 0 ? pct : 0}%)
                     </span>
                   </div>
-                  <div className="h-2 w-full rounded-full bg-white/[0.06] overflow-hidden">
+                  <div className="h-2 w-full rounded-full bg-[#072149]/80 overflow-hidden">
                     <div
                       className="h-full rounded-full transition-all duration-500"
                       style={{
@@ -455,35 +455,35 @@ export function ReviewView() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* GitHub-Style Activity Feed */}
         <section className="lg:col-span-6 sys-panel rounded-lg p-6 space-y-4">
-          <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/8">
-            <h3 className="text-sm font-bold text-[#F8FAFC] flex items-center gap-2">
+          <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#9BE7FF]/20">
+            <h3 className="text-sm font-bold text-[#F4FBFF] flex items-center gap-2">
               <GitCommitHorizontal className="w-4 h-4 text-[#39D353]" />
               <span>{lang === 'ar' ? 'سجل المساهمات الأخير' : 'Recent Activity Feed'}</span>
             </h3>
-            <span className="text-xs font-mono text-[#64748B] tabular-nums">
+            <span className="text-xs font-mono text-[#6FA0CC] tabular-nums">
               {activityFeed.length}
             </span>
           </div>
 
           {activityFeed.length === 0 ? (
-            <p className="text-xs text-[#64748B] py-4">{copy.common.noData}</p>
+            <p className="text-xs text-[#6FA0CC] py-4">{copy.common.noData}</p>
           ) : (
-            <div className="space-y-0 divide-y divide-white/6">
+            <div className="space-y-0 divide-y divide-[#9BE7FF]/18">
               {activityFeed.map((ev) => (
                 <div key={ev.id} className="py-3 first:pt-1 last:pb-0 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0">
                     {ev.kind === 'quest' ? (
                       <CheckCircle2 className="w-4 h-4 text-[#39D353] shrink-0" />
                     ) : ev.kind === 'focus' ? (
-                      <Timer className="w-4 h-4 text-[#38BDF8] shrink-0" />
+                      <Timer className="w-4 h-4 text-[#38D4FF] shrink-0" />
                     ) : (
                       <Coins className="w-4 h-4 text-[#FBBF24] shrink-0" />
                     )}
                     <div className="min-w-0">
-                      <p className="text-xs sm:text-sm font-medium text-[#E2E8F0] truncate">
+                      <p className="text-xs sm:text-sm font-medium text-[#D6F2FF] truncate">
                         {ev.title}
                       </p>
-                      <p className="text-[11px] text-[#64748B] truncate tabular-nums">
+                      <p className="text-[11px] text-[#6FA0CC] truncate tabular-nums">
                         {ev.meta} · {ev.timestamp.slice(0, 10)}
                       </p>
                     </div>
@@ -502,27 +502,27 @@ export function ReviewView() {
 
         {/* Evening Shutdown Reflection Journal */}
         <section className="lg:col-span-6 sys-panel rounded-lg p-6 space-y-4">
-          <div className="flex items-center justify-between gap-3 pb-3 border-b border-white/8">
-            <h3 className="text-sm font-bold text-[#F8FAFC] flex items-center gap-2">
+          <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#9BE7FF]/20">
+            <h3 className="text-sm font-bold text-[#F4FBFF] flex items-center gap-2">
               <Moon className="w-4 h-4 text-[#818CF8]" />
               <span>{copy.rituals.reflectionsLogTitle}</span>
             </h3>
             {reflections.length > 0 && (
-              <span className="text-xs font-mono text-[#64748B] tabular-nums">
+              <span className="text-xs font-mono text-[#6FA0CC] tabular-nums">
                 {reflections.length}
               </span>
             )}
           </div>
 
           {reflections.length === 0 ? (
-            <p className="text-xs text-[#64748B] leading-relaxed py-4">
+            <p className="text-xs text-[#6FA0CC] leading-relaxed py-4">
               {copy.rituals.reflectionsEmpty}
             </p>
           ) : (
-            <div className="divide-y divide-white/6">
+            <div className="divide-y divide-[#9BE7FF]/18">
               {reflections.slice(0, 10).map((entry) => (
                 <article key={entry.dateKey} className="py-3.5 first:pt-1 last:pb-0 space-y-2">
-                  <p className="text-xs font-mono font-semibold text-[#38BDF8] tabular-nums">
+                  <p className="text-xs font-mono font-semibold text-[#38D4FF] tabular-nums">
                     {entry.dateKey}
                   </p>
                   {entry.proudWin?.trim() && (
@@ -530,7 +530,7 @@ export function ReviewView() {
                       <p className="text-[11px] font-semibold text-[#4ADE80]">
                         {copy.rituals.proudWinLabel}
                       </p>
-                      <p className="text-xs sm:text-sm text-[#E2E8F0] leading-relaxed">
+                      <p className="text-xs sm:text-sm text-[#D6F2FF] leading-relaxed">
                         {entry.proudWin}
                       </p>
                     </div>
@@ -540,7 +540,7 @@ export function ReviewView() {
                       <p className="text-[11px] font-semibold text-[#FBBF24]">
                         {copy.rituals.lessonLabel}
                       </p>
-                      <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
+                      <p className="text-xs sm:text-sm text-[#8CC2E8] leading-relaxed">
                         {entry.lessonLearned}
                       </p>
                     </div>

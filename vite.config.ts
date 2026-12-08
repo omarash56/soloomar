@@ -28,8 +28,8 @@ export default defineConfig(() => {
           short_name: 'النظام',
           description:
             'نظام تطور شخصي وإدارة حياة متكامل يعمل محلياً على جهازك مع مهندس أهداف ذكي، لوحة أوامر سريعة، تنبيهات، طقوس يومية، متجر مكافآت، وخزينة معرفة.',
-          theme_color: '#090B10',
-          background_color: '#090B10',
+          theme_color: '#020712',
+          background_color: '#020712',
           display: 'standalone',
           start_url: '/',
           scope: '/',
