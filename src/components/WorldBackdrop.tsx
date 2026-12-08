@@ -8,39 +8,54 @@ export const REALM_BACKDROPS: Record<
   RealmTheme,
   {
     src: string;
+    filter: string;
     scrim: string;
     ambientGlow: string;
     centerCoreGlow: string;
+    accentHex: string;
+    glowHex: string;
     particleMode: 'mana' | 'ember' | 'void';
   }
 > = {
+  /* Season 1 — Iconic Solo Leveling Holographic Electric Blue */
   abyssal: {
     src: abyssalImg,
+    filter: 'brightness(0.56) contrast(1.18) saturate(1.18)',
     scrim:
-      'radial-gradient(ellipse 82% 72% at 50% 35%, rgba(2, 12, 32, 0.45) 0%, rgba(2, 9, 24, 0.72) 68%, rgba(1, 6, 16, 0.9) 100%)',
-    ambientGlow: 'rgba(0, 163, 255, 0.16)',
-    centerCoreGlow: 'rgba(56, 212, 255, 0.24)',
+      'radial-gradient(ellipse 84% 72% at 50% 34%, rgba(1, 9, 24, 0.54) 0%, rgba(1, 5, 14, 0.82) 66%, rgba(1, 3, 9, 0.96) 100%)',
+    ambientGlow: 'rgba(0, 168, 255, 0.16)',
+    centerCoreGlow: 'rgba(56, 225, 255, 0.24)',
+    accentHex: '#00A8FF',
+    glowHex: '#38E1FF',
     particleMode: 'mana',
   },
-  ember: {
-    src: emberImg,
-    scrim:
-      'radial-gradient(ellipse 82% 72% at 50% 35%, rgba(26, 9, 6, 0.48) 0%, rgba(15, 6, 6, 0.74) 68%, rgba(8, 3, 5, 0.92) 100%)',
-    ambientGlow: 'rgba(251, 146, 60, 0.16)',
-    centerCoreGlow: 'rgba(251, 146, 60, 0.24)',
-    particleMode: 'ember',
-  },
+  /* Season 2 — Arise from the Shadow (Shadow Monarch Violet) */
   void: {
     src: voidImg,
+    filter: 'hue-rotate(14deg) saturate(1.48) brightness(0.54) contrast(1.22)',
     scrim:
-      'radial-gradient(ellipse 82% 72% at 50% 35%, rgba(12, 8, 32, 0.48) 0%, rgba(7, 5, 22, 0.74) 68%, rgba(4, 3, 14, 0.92) 100%)',
-    ambientGlow: 'rgba(129, 140, 248, 0.16)',
-    centerCoreGlow: 'rgba(167, 139, 250, 0.26)',
+      'radial-gradient(ellipse 84% 72% at 50% 34%, rgba(12, 4, 28, 0.56) 0%, rgba(6, 2, 16, 0.84) 66%, rgba(3, 1, 9, 0.96) 100%)',
+    ambientGlow: 'rgba(147, 51, 234, 0.18)',
+    centerCoreGlow: 'rgba(192, 132, 252, 0.26)',
+    accentHex: '#9333EA',
+    glowHex: '#C084FC',
     particleMode: 'void',
+  },
+  /* Emergency Quest / Penalty Zone — Crimson Alert Red */
+  ember: {
+    src: emberImg,
+    filter: 'hue-rotate(-24deg) saturate(1.52) brightness(0.54) contrast(1.24)',
+    scrim:
+      'radial-gradient(ellipse 84% 72% at 50% 34%, rgba(24, 3, 9, 0.58) 0%, rgba(13, 2, 6, 0.84) 66%, rgba(7, 1, 4, 0.96) 100%)',
+    ambientGlow: 'rgba(255, 30, 60, 0.18)',
+    centerCoreGlow: 'rgba(255, 77, 109, 0.26)',
+    accentHex: '#FF1E3C',
+    glowHex: '#FF4D6D',
+    particleMode: 'ember',
   },
 };
 
-const REALM_ORDER: RealmTheme[] = ['abyssal', 'ember', 'void'];
+const REALM_ORDER: RealmTheme[] = ['abyssal', 'void', 'ember'];
 
 interface WorldBackdropProps {
   realm: RealmTheme;
@@ -56,7 +71,7 @@ interface Particle {
   radius: number;
   alpha: number;
   phase: number;
-  hue: 'cyan' | 'ice' | 'ember' | 'gold' | 'violet' | 'indigo';
+  hue: 'cyan' | 'ice' | 'crimson' | 'rose' | 'violet' | 'monarch';
 }
 
 export function WorldBackdrop({ realm, intenseCenterGlow = false }: WorldBackdropProps) {
@@ -104,24 +119,24 @@ export function WorldBackdrop({ realm, intenseCenterGlow = false }: WorldBackdro
     resize();
     window.addEventListener('resize', resize);
 
-    const count = width < 768 ? 28 : 48;
+    const count = width < 768 ? 26 : 46;
     const particles: Particle[] = Array.from({ length: count }, () => {
       const z = 0.25 + Math.random() * 0.75;
       let hue: Particle['hue'] = Math.random() > 0.35 ? 'cyan' : 'ice';
       if (config.particleMode === 'ember') {
         const r = Math.random();
-        hue = r < 0.62 ? 'ember' : r < 0.9 ? 'gold' : 'ice';
+        hue = r < 0.64 ? 'crimson' : r < 0.9 ? 'rose' : 'ice';
       } else if (config.particleMode === 'void') {
         const r = Math.random();
-        hue = r < 0.52 ? 'violet' : r < 0.82 ? 'indigo' : 'ice';
+        hue = r < 0.54 ? 'violet' : r < 0.86 ? 'monarch' : 'ice';
       }
       return {
         x: Math.random() * width,
         y: Math.random() * height,
         z,
         vx: (Math.random() - 0.5) * (0.14 + z * 0.22),
-        vy: config.particleMode === 'ember' ? -(0.2 + z * 0.44) : -(0.12 + z * 0.3),
-        radius: 0.8 + z * 1.6,
+        vy: config.particleMode === 'ember' ? -(0.22 + z * 0.45) : -(0.12 + z * 0.3),
+        radius: 0.75 + z * 1.55,
         alpha: 0.22 + Math.random() * 0.38,
         phase: Math.random() * Math.PI * 2,
         hue,
@@ -129,12 +144,12 @@ export function WorldBackdrop({ realm, intenseCenterGlow = false }: WorldBackdro
     });
 
     const colorMap: Record<Particle['hue'], [string, string]> = {
-      cyan: ['rgba(92, 225, 255, 0.88)', 'rgba(0, 163, 255, 0)'],
-      ice: ['rgba(232, 250, 255, 0.82)', 'rgba(56, 212, 255, 0)'],
-      ember: ['rgba(251, 146, 60, 0.85)', 'rgba(234, 88, 12, 0)'],
-      gold: ['rgba(253, 224, 71, 0.78)', 'rgba(245, 158, 11, 0)'],
-      violet: ['rgba(167, 139, 250, 0.85)', 'rgba(124, 58, 237, 0)'],
-      indigo: ['rgba(129, 140, 248, 0.8)', 'rgba(79, 70, 229, 0)'],
+      cyan: ['rgba(56, 225, 255, 0.90)', 'rgba(0, 168, 255, 0)'],
+      ice: ['rgba(235, 249, 255, 0.84)', 'rgba(56, 225, 255, 0)'],
+      crimson: ['rgba(255, 30, 60, 0.90)', 'rgba(185, 28, 28, 0)'],
+      rose: ['rgba(255, 117, 143, 0.82)', 'rgba(255, 30, 60, 0)'],
+      violet: ['rgba(192, 132, 252, 0.90)', 'rgba(147, 51, 234, 0)'],
+      monarch: ['rgba(147, 51, 234, 0.88)', 'rgba(88, 28, 135, 0)'],
     };
 
     let rafId = 0;
@@ -203,10 +218,11 @@ export function WorldBackdrop({ realm, intenseCenterGlow = false }: WorldBackdro
 
   return (
     <div
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#020712]"
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+      style={{ backgroundColor: 'var(--sys-bg)' }}
       aria-hidden="true"
     >
-      {/* Atmospheric Realm Backdrop */}
+      {/* Atmospheric Dungeon Backdrop with Solo Leveling Color Grading */}
       <div
         ref={bgLayerRef}
         className="absolute inset-0 will-change-transform"
@@ -220,18 +236,31 @@ export function WorldBackdrop({ realm, intenseCenterGlow = false }: WorldBackdro
               src={REALM_BACKDROPS[id].src}
               alt=""
               referrerPolicy="no-referrer"
+              style={{ filter: REALM_BACKDROPS[id].filter }}
               className={`absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-700 ${
-                isActive ? 'opacity-60' : 'opacity-0'
+                isActive ? 'opacity-55' : 'opacity-0'
               }`}
             />
           );
         })}
       </div>
 
-      {/* Atmospheric Scrim */}
+      {/* High-Contrast Dark Abyssal Scrim */}
       <div
         className="absolute inset-0 transition-all duration-700"
         style={{ background: config.scrim }}
+      />
+
+      {/* Subtle Holographic System Grid */}
+      <div
+        className="absolute inset-0 opacity-[0.045]"
+        style={{
+          backgroundImage:
+            'linear-gradient(to right, rgba(var(--sys-glow-rgb), 0.7) 1px, transparent 1px), linear-gradient(to bottom, rgba(var(--sys-glow-rgb), 0.7) 1px, transparent 1px)',
+          backgroundSize: '48px 48px',
+          maskImage: 'radial-gradient(ellipse 80% 65% at 50% 25%, black 15%, transparent 82%)',
+          WebkitMaskImage: 'radial-gradient(ellipse 80% 65% at 50% 25%, black 15%, transparent 82%)',
+        }}
       />
 
       {/* Luminous Ambient System Core Glow */}
@@ -244,7 +273,7 @@ export function WorldBackdrop({ realm, intenseCenterGlow = false }: WorldBackdro
         }}
       />
 
-      {/* Floating Mana Particles */}
+      {/* Floating Mana / Shadow / Emergency Particles */}
       <canvas ref={canvasRef} className="absolute inset-0 w-full h-full opacity-90" />
     </div>
   );

@@ -295,37 +295,70 @@ export function SettingsView() {
         </form>
       </section>
 
-      {/* World Atmosphere Selector */}
-      <section className="sys-panel rounded-xs p-6 space-y-4">
-        <h3 className="text-base font-bold text-[#F4FBFF]">{copy.realms.label}</h3>
+      {/* Solo Leveling System Theme Selector */}
+      <section className="sys-panel p-6 space-y-4">
+        <h3 className="text-base font-bold text-[#F4FBFF] sys-text-glow-soft">{copy.realms.label}</h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-          {(['abyssal', 'ember', 'void'] as RealmTheme[]).map((realmId) => {
+          {(['abyssal', 'void', 'ember'] as RealmTheme[]).map((realmId) => {
             const active = player.realm === realmId;
+            const themeConfig = REALM_BACKDROPS[realmId];
+            const seasonHint =
+              realmId === 'abyssal'
+                ? lang === 'ar'
+                  ? 'الموسم 1 · الهولوغرام الأزرق'
+                  : 'Season 1 · Hologram Blue'
+                : realmId === 'void'
+                  ? lang === 'ar'
+                    ? 'الموسم 2 · هالة ملك الظلال'
+                    : 'Season 2 · Shadow Monarch'
+                  : lang === 'ar'
+                    ? 'إنذار · مهام الطوارئ والعقوبة'
+                    : 'Alert · Emergency & Penalty';
             return (
               <button
                 key={realmId}
                 type="button"
                 onClick={() => setRealm(realmId)}
-                className={`group relative overflow-hidden rounded-xs border text-start transition-all cursor-pointer ${
-                  active
-                    ? 'border-[#C6F4FF] shadow-[0_0_22px_-4px_rgba(56,212,255,0.7)]'
-                    : 'border-[#9BE7FF]/25 hover:border-[#9BE7FF]/60'
-                }`}
+                style={{
+                  borderColor: active ? themeConfig.glowHex : `${themeConfig.glowHex}44`,
+                  boxShadow: active ? `0 0 24px -4px ${themeConfig.glowHex}99` : undefined,
+                }}
+                className="group relative overflow-hidden rounded-[2px] border text-start transition-all cursor-pointer"
               >
-                <div className="aspect-video w-full overflow-hidden bg-[#020712]">
+                <div className="aspect-video w-full overflow-hidden bg-[#01050D]">
                   <img
-                    src={REALM_BACKDROPS[realmId].src}
+                    src={themeConfig.src}
                     alt={copy.realms[realmId]}
                     referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover opacity-85 group-hover:scale-105 transition-transform duration-500"
+                    style={{ filter: themeConfig.filter }}
+                    className="w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-500"
                   />
                 </div>
-                <div className="absolute inset-0 bg-gradient-to-t from-[#01050E]/92 via-[#01050E]/25 to-transparent" />
-                <div className="absolute bottom-2.5 inset-x-3 flex items-center justify-between gap-2">
-                  <span className="text-xs font-extrabold text-[#F4FBFF] sys-text-glow-soft">
-                    {copy.realms[realmId]}
-                  </span>
-                  {active && <Check className="w-4 h-4 text-[#67FF9A] shrink-0" />}
+                <div className="absolute inset-0 bg-gradient-to-t from-[#01040B]/95 via-[#01040B]/30 to-transparent" />
+                <div
+                  className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px]"
+                  style={{
+                    background: `linear-gradient(90deg, transparent, ${themeConfig.glowHex}, transparent)`,
+                  }}
+                />
+                <div className="absolute bottom-2.5 inset-x-3 flex items-end justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-xs font-extrabold text-[#F4FBFF] sys-text-glow-soft truncate">
+                      {copy.realms[realmId]}
+                    </div>
+                    <div
+                      className="text-[10px] font-mono truncate mt-0.5"
+                      style={{ color: themeConfig.glowHex }}
+                    >
+                      {seasonHint}
+                    </div>
+                  </div>
+                  {active && (
+                    <Check
+                      className="w-4 h-4 shrink-0"
+                      style={{ color: themeConfig.glowHex }}
+                    />
+                  )}
                 </div>
               </button>
             );

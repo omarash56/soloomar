@@ -76,10 +76,10 @@ export const TRANSLATIONS = {
       curveNote: 'كل 10 مستويات رتبة جديدة · E (1–10) ← D (11–20) ← ... ← SSS (91–100)',
     },
     realms: {
-      label: 'أجواء العالم',
-      abyssal: 'معبد الزنزانة',
-      ember: 'زنزانة اللهب',
-      void: 'فراغ النظام',
+      label: 'هيئة النظام',
+      abyssal: 'النظام الأزرق',
+      ember: 'وضع الطوارئ',
+      void: 'ملك الظلال',
     },
     status: {
       statusHeader: 'الحالة',
@@ -472,10 +472,10 @@ export const TRANSLATIONS = {
       curveNote: 'New rank every 10 levels · E (1–10) → D (11–20) → ... → SSS (91–100)',
     },
     realms: {
-      label: 'World Atmosphere',
-      abyssal: 'Abyssal Temple',
-      ember: 'Crimson Dungeon',
-      void: 'System Void',
+      label: 'System Theme',
+      abyssal: 'System Blue',
+      ember: 'Emergency Red',
+      void: 'Shadow Monarch',
     },
     status: {
       statusHeader: 'STATUS',

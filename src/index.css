@@ -5,28 +5,136 @@
   --font-display: "Outfit", "Cairo", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  /* Original THE SYSTEM — Solo Leveling Deep Abyssal Blue & Luminous Ice-Cyan Palette */
-  --color-sys-bg: #020712;
-  --color-sys-surface: #041026;
-  --color-sys-elevated: #061836;
-  --color-sys-border: rgba(155, 231, 255, 0.22);
-  --color-sys-border-glow: #38D4FF;
-  --color-sys-primary: #00A3FF;
-  --color-sys-cyan: #5CE1FF;
-  --color-sys-ice: #E8FAFF;
-  --color-sys-crimson: #F43F5E;
+  /* Solo Leveling THE SYSTEM — Semantic Palette Tokens */
+  --color-sys-bg: #01050D;
+  --color-sys-surface: #030E22;
+  --color-sys-elevated: #051838;
+  --color-sys-border: rgba(56, 225, 255, 0.28);
+  --color-sys-border-glow: #38E1FF;
+  --color-sys-primary: #00A8FF;
+  --color-sys-cyan: #38E1FF;
+  --color-sys-ice: #EBF9FF;
+  --color-sys-crimson: #FF1E3C;
   --color-sys-emerald: #4ADE80;
-  --color-sys-text: #E8FAFF;
-  --color-sys-muted: #8CC2E8;
+  --color-sys-text: #F0FAFF;
+  --color-sys-muted: #8AC4EB;
+}
+
+/* ============================================================================
+   SOLO LEVELING — SEASON 1 & SEASON 2 REACTIVE SYSTEM THEME VARIABLES
+   Default (abyssal): Season 1 Holographic Electric Blue
+   void:              Season 2 Shadow Monarch Deep Violet
+   ember:             Emergency / Penalty Quest Crimson Red
+   ============================================================================ */
+:root,
+html[data-realm="abyssal"] {
+  --sys-bg: #01050D;
+  --sys-accent: #00A8FF;
+  --sys-glow: #38E1FF;
+  --sys-core: #EBF9FF;
+  --sys-accent-rgb: 0, 168, 255;
+  --sys-glow-rgb: 56, 225, 255;
+  --sys-core-rgb: 235, 249, 255;
+
+  --sys-surface-top: rgba(4, 18, 44, 0.78);
+  --sys-surface-bottom: rgba(2, 9, 24, 0.88);
+  --sys-holo-top: rgba(5, 24, 58, 0.82);
+  --sys-holo-bottom: rgba(2, 10, 28, 0.90);
+  --sys-chrome-top: rgba(2, 10, 24, 0.90);
+  --sys-chrome-bottom: rgba(1, 6, 16, 0.95);
+  --sys-box-bg: rgba(3, 15, 36, 0.72);
+  --sys-input-bg: rgba(2, 9, 22, 0.88);
+  --sys-input-border: rgba(0, 168, 255, 0.42);
+  --sys-scanline: rgba(56, 225, 255, 0.032);
+
+  --sys-text: #F0FAFF;
+  --sys-muted: #8AC4EB;
+  --sys-subtle: #5C8FBE;
+
+  --sys-btn-bg: linear-gradient(135deg, #0088E8 0%, #26CFFF 58%, #7EEBFF 100%);
+  --sys-btn-text: #011022;
+  --sys-tube-fill: linear-gradient(90deg, #0070E0 0%, #00B4FF 55%, #84ECFF 100%);
+  --sys-tube-bg: rgba(2, 14, 36, 0.82);
+}
+
+/* Season 2: Arise from the Shadow — Shadow Monarch Violet */
+html[data-realm="void"] {
+  --sys-bg: #04020A;
+  --sys-accent: #9333EA;
+  --sys-glow: #C084FC;
+  --sys-core: #F5E8FF;
+  --sys-accent-rgb: 147, 51, 234;
+  --sys-glow-rgb: 192, 132, 252;
+  --sys-core-rgb: 245, 232, 255;
+
+  --sys-surface-top: rgba(18, 7, 38, 0.80);
+  --sys-surface-bottom: rgba(9, 3, 22, 0.90);
+  --sys-holo-top: rgba(24, 9, 52, 0.84);
+  --sys-holo-bottom: rgba(10, 4, 24, 0.92);
+  --sys-chrome-top: rgba(10, 4, 22, 0.92);
+  --sys-chrome-bottom: rgba(5, 2, 13, 0.96);
+  --sys-box-bg: rgba(16, 6, 36, 0.74);
+  --sys-input-bg: rgba(8, 3, 19, 0.90);
+  --sys-input-border: rgba(168, 85, 247, 0.44);
+  --sys-scanline: rgba(192, 132, 252, 0.035);
+
+  --sys-text: #F7F0FF;
+  --sys-muted: #C4A5ED;
+  --sys-subtle: #8C6CB8;
+
+  --sys-btn-bg: linear-gradient(135deg, #7E22CE 0%, #A855F7 58%, #D8B4FE 100%);
+  --sys-btn-text: #0B0318;
+  --sys-tube-fill: linear-gradient(90deg, #6B21A8 0%, #A855F7 55%, #E9D5FF 100%);
+  --sys-tube-bg: rgba(16, 5, 34, 0.84);
+
+  --color-sys-primary: #9333EA;
+  --color-sys-border-glow: #C084FC;
+  --color-sys-cyan: #C084FC;
+}
+
+/* Emergency Quest / Penalty Zone — Crimson Alert Red */
+html[data-realm="ember"] {
+  --sys-bg: #0A0205;
+  --sys-accent: #FF1E3C;
+  --sys-glow: #FF4D6D;
+  --sys-core: #FFE8EC;
+  --sys-accent-rgb: 255, 30, 60;
+  --sys-glow-rgb: 255, 77, 109;
+  --sys-core-rgb: 255, 232, 236;
+
+  --sys-surface-top: rgba(34, 6, 13, 0.82);
+  --sys-surface-bottom: rgba(16, 3, 7, 0.92);
+  --sys-holo-top: rgba(44, 7, 16, 0.85);
+  --sys-holo-bottom: rgba(18, 3, 8, 0.93);
+  --sys-chrome-top: rgba(20, 4, 8, 0.92);
+  --sys-chrome-bottom: rgba(11, 2, 5, 0.96);
+  --sys-box-bg: rgba(30, 5, 11, 0.76);
+  --sys-input-bg: rgba(16, 3, 7, 0.90);
+  --sys-input-border: rgba(255, 77, 109, 0.45);
+  --sys-scanline: rgba(255, 77, 109, 0.036);
+
+  --sys-text: #FFF1F3;
+  --sys-muted: #F2A5B3;
+  --sys-subtle: #B86575;
+
+  --sys-btn-bg: linear-gradient(135deg, #DC143C 0%, #FF2A4B 58%, #FF758F 100%);
+  --sys-btn-text: #FFFFFF;
+  --sys-tube-fill: linear-gradient(90deg, #B91C1C 0%, #FF1E3C 55%, #FF8FA3 100%);
+  --sys-tube-bg: rgba(32, 5, 11, 0.84);
+
+  --color-sys-primary: #FF1E3C;
+  --color-sys-border-glow: #FF4D6D;
+  --color-sys-cyan: #FF4D6D;
 }
 
 @layer base {
   html {
-    background-color: var(--color-sys-bg);
-    color: var(--color-sys-text);
+    background-color: var(--sys-bg);
+    color: var(--sys-text);
     font-family: var(--font-sans);
     scroll-behavior: smooth;
     color-scheme: dark;
+    transition: background-color 300ms ease;
   }
 
   html[lang="en"] {
@@ -41,7 +149,7 @@
   }
 
   * {
-    border-color: rgba(155, 231, 255, 0.16);
+    border-color: rgba(var(--sys-glow-rgb), 0.18);
   }
 
   button:focus-visible,
@@ -49,51 +157,71 @@
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    outline: 2px solid rgba(56, 212, 255, 0.85);
+    outline: 2px solid rgba(var(--sys-glow-rgb), 0.9);
     outline-offset: 2px;
   }
 }
 
-/* Realm-reactive accents (Ember Dungeon & System Void) */
-html[data-realm="ember"] {
-  --color-sys-primary: #FB923C;
-  --color-sys-border-glow: #FB923C;
-}
+/* ============================================================================
+   HOLOGRAPHIC SYSTEM SURFACES — SHARP ANIME HUD GEOMETRY
+   ============================================================================ */
 
-html[data-realm="ember"] .sys-panel {
-  background: linear-gradient(180deg, rgba(24, 10, 8, 0.82) 0%, rgba(14, 6, 6, 0.88) 100%);
-  border-color: rgba(251, 146, 60, 0.28);
-  box-shadow:
-    inset 0 1px 0 rgba(254, 215, 170, 0.14),
-    0 12px 32px -12px rgba(0, 0, 0, 0.85),
-    0 0 28px -12px rgba(251, 146, 60, 0.24);
-}
-
-html[data-realm="void"] {
-  --color-sys-primary: #818CF8;
-  --color-sys-border-glow: #A78BFA;
-}
-
-html[data-realm="void"] .sys-panel {
-  background: linear-gradient(180deg, rgba(13, 10, 32, 0.82) 0%, rgba(8, 6, 20, 0.88) 100%);
-  border-color: rgba(167, 139, 250, 0.28);
-  box-shadow:
-    inset 0 1px 0 rgba(221, 214, 254, 0.14),
-    0 12px 32px -12px rgba(0, 0, 0, 0.85),
-    0 0 28px -12px rgba(129, 140, 248, 0.26);
-}
-
-/* Original THE SYSTEM Deep Blue Holographic Glass Surface */
+/* Standard System Panel (sharp HUD edges, faint scanlines, top glowing filament) */
 .sys-panel {
   position: relative;
-  background: linear-gradient(180deg, rgba(5, 22, 50, 0.82) 0%, rgba(3, 13, 32, 0.88) 100%);
-  backdrop-filter: blur(16px) saturate(135%);
-  -webkit-backdrop-filter: blur(16px) saturate(135%);
-  border: 1px solid rgba(155, 231, 255, 0.24);
+  border-radius: 2px;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      transparent 0px,
+      transparent 3px,
+      var(--sys-scanline) 3px,
+      var(--sys-scanline) 4px
+    ),
+    linear-gradient(180deg, var(--sys-surface-top) 0%, var(--sys-surface-bottom) 100%);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid rgba(var(--sys-glow-rgb), 0.30);
   box-shadow:
-    inset 0 1px 0 rgba(198, 244, 255, 0.14),
-    0 12px 34px -14px rgba(0, 0, 0, 0.85),
-    0 0 28px -14px rgba(0, 163, 255, 0.3);
+    inset 0 0 0 1px rgba(var(--sys-core-rgb), 0.05),
+    inset 0 1px 0 rgba(var(--sys-core-rgb), 0.18),
+    inset 0 -1px 0 rgba(var(--sys-glow-rgb), 0.14),
+    inset 0 0 24px -14px rgba(var(--sys-accent-rgb), 0.24),
+    0 14px 36px -14px rgba(0, 0, 0, 0.88),
+    0 0 26px -12px rgba(var(--sys-accent-rgb), 0.36);
+}
+
+.sys-panel::before {
+  content: "";
+  position: absolute;
+  inset-inline: 10%;
+  top: -1px;
+  height: 1.5px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(var(--sys-glow-rgb), 0.65) 28%,
+    rgba(var(--sys-core-rgb), 0.95) 50%,
+    rgba(var(--sys-glow-rgb), 0.65) 72%,
+    transparent 100%
+  );
+  box-shadow: 0 0 10px rgba(var(--sys-glow-rgb), 0.55);
+}
+
+.sys-panel::after {
+  content: "";
+  position: absolute;
+  inset-inline: 18%;
+  bottom: -1px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(var(--sys-glow-rgb), 0.45) 50%,
+    transparent 100%
+  );
 }
 
 .sys-panel-hover {
@@ -105,71 +233,157 @@ html[data-realm="void"] .sys-panel {
 }
 
 .sys-panel-hover:hover {
-  border-color: rgba(92, 225, 255, 0.52);
+  border-color: rgba(var(--sys-glow-rgb), 0.62);
   box-shadow:
-    inset 0 1px 0 rgba(198, 244, 255, 0.22),
-    0 14px 36px -12px rgba(0, 0, 0, 0.9),
-    0 0 32px -10px rgba(56, 212, 255, 0.38);
+    inset 0 0 0 1px rgba(var(--sys-core-rgb), 0.08),
+    inset 0 1px 0 rgba(var(--sys-core-rgb), 0.28),
+    inset 0 0 28px -10px rgba(var(--sys-accent-rgb), 0.34),
+    0 16px 40px -12px rgba(0, 0, 0, 0.92),
+    0 0 34px -8px rgba(var(--sys-glow-rgb), 0.48);
 }
 
-/* Sidebar & Top Header Deep Abyssal HUD Chrome */
-.sys-hud-chrome {
-  background: linear-gradient(180deg, rgba(3, 12, 29, 0.9) 0%, rgba(2, 8, 20, 0.94) 100%);
-  backdrop-filter: blur(20px) saturate(140%);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
-}
-
-/* Primary Hologram Window Surface (Solo Leveling Luminous Blue Glass) */
+/* Primary Floating Hologram Window (STATUS / NOTIFICATION / QUEST INFO) */
 .sys-holo-glass {
+  position: relative;
+  border-radius: 0px;
   background:
-    radial-gradient(ellipse 90% 45% at 50% 0%, rgba(56, 212, 255, 0.18), transparent 68%),
-    linear-gradient(180deg, rgba(5, 25, 58, 0.88) 0%, rgba(3, 13, 32, 0.93) 100%);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  border: 1px solid rgba(155, 231, 255, 0.38);
+    repeating-linear-gradient(
+      180deg,
+      transparent 0px,
+      transparent 3px,
+      var(--sys-scanline) 3px,
+      var(--sys-scanline) 4px
+    ),
+    radial-gradient(ellipse 92% 48% at 50% 0%, rgba(var(--sys-glow-rgb), 0.20), transparent 66%),
+    radial-gradient(ellipse 75% 35% at 50% 100%, rgba(var(--sys-accent-rgb), 0.14), transparent 70%),
+    linear-gradient(180deg, var(--sys-holo-top) 0%, var(--sys-holo-bottom) 100%);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  border: 1px solid rgba(var(--sys-glow-rgb), 0.52);
   box-shadow:
-    inset 0 1px 0 rgba(198, 244, 255, 0.25),
-    inset 0 0 36px -14px rgba(0, 163, 255, 0.25),
-    0 24px 64px -20px rgba(0, 0, 0, 0.9),
-    0 0 48px -14px rgba(0, 163, 255, 0.45);
+    inset 0 1px 0 rgba(var(--sys-core-rgb), 0.32),
+    inset 0 -1px 0 rgba(var(--sys-glow-rgb), 0.28),
+    inset 0 0 42px -12px rgba(var(--sys-accent-rgb), 0.32),
+    0 28px 72px -18px rgba(0, 0, 0, 0.94),
+    0 0 54px -10px rgba(var(--sys-accent-rgb), 0.52);
+}
+
+/* Sidebar & Top Header HUD Chrome */
+.sys-hud-chrome {
+  background: linear-gradient(180deg, var(--sys-chrome-top) 0%, var(--sys-chrome-bottom) 100%);
+  backdrop-filter: blur(20px) saturate(145%);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+}
+
+/* Reactive Shell Helpers */
+.sys-rail-border {
+  border-color: rgba(var(--sys-glow-rgb), 0.24);
+}
+
+.sys-brand-emblem {
+  background: rgba(var(--sys-accent-rgb), 0.18);
+  border: 1px solid rgba(var(--sys-glow-rgb), 0.65);
+  box-shadow:
+    inset 0 0 10px rgba(var(--sys-glow-rgb), 0.22),
+    0 0 16px -2px rgba(var(--sys-glow-rgb), 0.65);
+}
+
+.sys-chrome-box {
+  background: var(--sys-box-bg);
+  border: 1px solid rgba(var(--sys-glow-rgb), 0.26);
+  box-shadow: inset 0 1px 0 rgba(var(--sys-core-rgb), 0.08);
+}
+
+.sys-chrome-btn {
+  background: var(--sys-box-bg);
+  border: 1px solid rgba(var(--sys-glow-rgb), 0.30);
+  color: var(--sys-muted);
+  transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+.sys-chrome-btn:hover {
+  background: rgba(var(--sys-accent-rgb), 0.16);
+  border-color: rgba(var(--sys-glow-rgb), 0.62);
+  color: var(--sys-text);
+  box-shadow: 0 0 16px -6px rgba(var(--sys-glow-rgb), 0.48);
+}
+
+.sys-nav-active {
+  background: linear-gradient(
+    90deg,
+    rgba(var(--sys-accent-rgb), 0.26) 0%,
+    rgba(var(--sys-accent-rgb), 0.10) 100%
+  );
+  color: var(--sys-core);
+  border: 1px solid rgba(var(--sys-glow-rgb), 0.58);
+  box-shadow:
+    inset 0 1px 0 rgba(var(--sys-core-rgb), 0.18),
+    0 0 18px -5px rgba(var(--sys-glow-rgb), 0.62);
+}
+
+.sys-nav-item {
+  color: var(--sys-muted);
+  border: 1px solid transparent;
+}
+
+.sys-nav-item:hover {
+  color: var(--sys-core);
+  background: rgba(var(--sys-accent-rgb), 0.12);
+  border-color: rgba(var(--sys-glow-rgb), 0.24);
+}
+
+.sys-accent-icon {
+  color: var(--sys-glow);
+}
+
+.sys-muted-text {
+  color: var(--sys-muted);
+}
+
+.sys-subtle-text {
+  color: var(--sys-subtle);
 }
 
 /* Inner Wireframe Box */
 .sys-wireframe {
-  border: 1px solid rgba(155, 231, 255, 0.2);
-  background: rgba(3, 12, 29, 0.6);
+  border: 1px solid rgba(var(--sys-glow-rgb), 0.24);
+  background: var(--sys-box-bg);
 }
 
 /* Sub-section hairline boxes inside STATUS window */
 .sys-status-box {
-  border: 1px solid rgba(155, 231, 255, 0.22);
-  background: rgba(4, 18, 42, 0.55);
-  border-radius: 0.375rem;
+  border: 1px solid rgba(var(--sys-glow-rgb), 0.28);
+  background: var(--sys-box-bg);
+  border-radius: 2px;
+  box-shadow: inset 0 0 18px -12px rgba(var(--sys-accent-rgb), 0.28);
 }
 
-/* Original Deep-Blue System Input Control */
+/* System Input Control */
 .sys-input {
-  background: #030B1B;
-  border: 1px solid #1B4B8A;
-  color: #E8FAFF;
+  background: var(--sys-input-bg);
+  border: 1px solid var(--sys-input-border);
+  border-radius: 2px;
+  color: var(--sys-text);
   transition: border-color 140ms ease, box-shadow 140ms ease;
 }
 
 .sys-input::placeholder {
-  color: #5C8AB8;
+  color: var(--sys-subtle);
 }
 
 .sys-input:hover {
-  border-color: #2B78C9;
+  border-color: rgba(var(--sys-glow-rgb), 0.65);
 }
 
 .sys-input:focus {
   outline: none;
-  border-color: #38D4FF;
-  box-shadow: 0 0 0 3px rgba(56, 212, 255, 0.16);
+  border-color: var(--sys-core);
+  box-shadow:
+    0 0 0 2px rgba(var(--sys-glow-rgb), 0.20),
+    0 0 18px -4px rgba(var(--sys-glow-rgb), 0.55);
 }
 
-/* Keyboard Shortcut Keycap in System Ice-Cyan */
+/* Keyboard Shortcut Keycap */
 .sys-kbd {
   display: inline-flex;
   align-items: center;
@@ -181,99 +395,82 @@ html[data-realm="void"] .sys-panel {
   font-size: 10px;
   font-weight: 600;
   line-height: 1;
-  color: #9CCAF0;
-  background: rgba(5, 27, 59, 0.85);
-  border: 1px solid rgba(92, 225, 255, 0.32);
-  border-radius: 0.25rem;
-  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.45);
+  color: var(--sys-muted);
+  background: var(--sys-box-bg);
+  border: 1px solid rgba(var(--sys-glow-rgb), 0.36);
+  border-radius: 2px;
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.5);
 }
 
 /* Luminous Progress Tubes (HP Quota & XP Energy) */
 .sys-tube-red {
-  border: 1px solid rgba(244, 63, 94, 0.45);
-  background: rgba(55, 11, 24, 0.65);
-  box-shadow: inset 0 0 10px rgba(244, 63, 94, 0.22);
+  border: 1px solid rgba(255, 77, 109, 0.52);
+  background: rgba(45, 7, 16, 0.72);
+  box-shadow: inset 0 0 10px rgba(255, 30, 60, 0.28);
 }
 
 .sys-tube-red-fill {
-  background: linear-gradient(90deg, #E11D48 0%, #FB7185 100%);
-  box-shadow: 0 0 12px rgba(244, 63, 94, 0.55);
+  background: linear-gradient(90deg, #DC143C 0%, #FF4D6D 100%);
+  box-shadow: 0 0 14px rgba(255, 30, 60, 0.65);
 }
 
 .sys-tube-blue {
-  border: 1px solid rgba(92, 225, 255, 0.42);
-  background: rgba(3, 18, 44, 0.78);
-  box-shadow: inset 0 0 10px rgba(0, 163, 255, 0.24);
+  border: 1px solid rgba(var(--sys-glow-rgb), 0.48);
+  background: var(--sys-tube-bg);
+  box-shadow: inset 0 0 10px rgba(var(--sys-accent-rgb), 0.28);
 }
 
 .sys-tube-blue-fill {
-  background: linear-gradient(90deg, #0077E6 0%, #00B4FF 55%, #7CE8FF 100%);
-  box-shadow: 0 0 14px rgba(56, 212, 255, 0.6);
+  background: var(--sys-tube-fill);
+  box-shadow: 0 0 14px rgba(var(--sys-glow-rgb), 0.68);
 }
 
-/* Iconic THE SYSTEM Optical Glow Typography */
+/* Iconic Solo Leveling Optical Glow Typography */
 .sys-text-glow {
-  color: #F4FBFF;
+  color: var(--sys-core);
   text-shadow:
-    0 0 18px rgba(56, 212, 255, 0.55),
-    0 0 4px rgba(198, 244, 255, 0.35);
+    0 0 20px rgba(var(--sys-glow-rgb), 0.72),
+    0 0 6px rgba(var(--sys-core-rgb), 0.45);
 }
 
 .sys-text-glow-soft {
-  text-shadow: 0 0 14px rgba(56, 212, 255, 0.38);
+  text-shadow: 0 0 14px rgba(var(--sys-glow-rgb), 0.46);
 }
 
 .sys-text-glow-green {
   color: #67FF9A;
-  text-shadow: 0 0 14px rgba(74, 222, 128, 0.5);
+  text-shadow: 0 0 14px rgba(74, 222, 128, 0.55);
 }
 
 .sys-text-glow-red {
-  color: #FB7185;
-  text-shadow: 0 0 14px rgba(244, 63, 94, 0.55);
+  color: #FF5C7A;
+  text-shadow: 0 0 16px rgba(255, 30, 60, 0.65);
 }
 
-/* Primary Electric-Cyan System Action Button */
+/* Primary Reactive System Action Button */
 .sys-btn-primary {
-  background: linear-gradient(135deg, #0095F6 0%, #38D4FF 100%);
-  border: 1px solid rgba(198, 244, 255, 0.65);
-  color: #021024;
+  background: var(--sys-btn-bg);
+  border: 1px solid rgba(var(--sys-core-rgb), 0.72);
+  border-radius: 2px;
+  color: var(--sys-btn-text);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    0 0 22px -4px rgba(56, 212, 255, 0.72);
+    0 0 24px -3px rgba(var(--sys-glow-rgb), 0.78);
   transition: filter 140ms ease, transform 140ms ease, box-shadow 140ms ease;
 }
 
 .sys-btn-primary:hover {
   filter: brightness(1.1);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.6),
-    0 0 28px -2px rgba(92, 225, 255, 0.88);
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 0 32px -2px rgba(var(--sys-glow-rgb), 0.92);
 }
 
 .sys-btn-primary:active {
   transform: scale(0.985);
 }
 
-html[data-realm="ember"] .sys-btn-primary {
-  background: linear-gradient(135deg, #EA580C 0%, #FB923C 100%);
-  border-color: rgba(254, 215, 170, 0.65);
-  color: #1A0B03;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.4),
-    0 0 22px -4px rgba(251, 146, 60, 0.7);
-}
-
-html[data-realm="void"] .sys-btn-primary {
-  background: linear-gradient(135deg, #6366F1 0%, #A78BFA 100%);
-  border-color: rgba(221, 214, 254, 0.65);
-  color: #0A081E;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.4),
-    0 0 22px -4px rgba(129, 140, 248, 0.7);
-}
-
-/* Subtle floating animation for awakening card */
+/* Subtle floating animation for awakening & celebration windows */
 @keyframes holo-levitate {
   0%, 100% {
     transform: translateY(0px);
@@ -287,27 +484,43 @@ html[data-realm="void"] .sys-btn-primary {
   animation: holo-levitate 7s ease-in-out infinite;
 }
 
+/* Crisp vertical hologram unfold animation */
+@keyframes holo-unfold {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.92) scaleX(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleY(1) scaleX(1);
+  }
+}
+
+.sys-holo-unfold {
+  animation: holo-unfold 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* System Scrollbar */
+/* Reactive System Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(2, 8, 20, 0.6);
+  background: rgba(1, 5, 13, 0.72);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(56, 212, 255, 0.32);
-  border-radius: 3px;
+  background: rgba(var(--sys-glow-rgb), 0.36);
+  border-radius: 1px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(92, 225, 255, 0.58);
+  background: rgba(var(--sys-glow-rgb), 0.68);
 }
 
 @media (prefers-reduced-motion: reduce) {
